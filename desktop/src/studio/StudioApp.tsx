@@ -578,12 +578,17 @@ export const StudioApp: React.FC<Props> = ({
                 </div>
               </div>
 
-              {/* Skins */}
+              {/* 3D Showcase Fly Cosplay Skins (NEVER alters player's game visuals!) */}
               <div className="glass-panel rounded-2xl p-4 space-y-3">
-                <h2 className="text-sm font-bold text-pink-300 flex items-center gap-2">
-                  <Palette className="w-4 h-4" /> 炫酷果蝇皮肤工坊
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h2 className="text-sm font-bold text-pink-300 flex items-center gap-2">
+                    <Palette className="w-4 h-4" /> 3D 果蝇展示皮肤工坊
+                  </h2>
+                  <span className="text-[11px] text-slate-400">
+                    仅装扮 3D 活蝇展示模型，绝不改动你玩的游戏画面与特效
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                   {Object.values(FLY_SKINS).map((sk) => (
                     <button
                       key={sk.id}
@@ -608,13 +613,13 @@ export const StudioApp: React.FC<Props> = ({
               <div className="glass-panel rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <h2 className="text-sm font-bold text-amber-300 flex items-center gap-2">
-                    <Volume2 className="w-4 h-4" /> 情绪价值 AI 语音人设包（120+ 句不重样）
+                    <Volume2 className="w-4 h-4" /> 真蝇「嗡嗡嗡」标点情绪语人设包（156 句纯嗡语）
                   </h2>
                   <button
                     onClick={() => onApi("/api/control/voice", { test_speak: true })}
                     className="px-3 py-1 rounded-lg text-xs font-bold bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 border border-amber-400/40"
                   >
-                    🎤 试听一句骚话
+                    🐝 试听一句嗡嗡语
                   </button>
                 </div>
 

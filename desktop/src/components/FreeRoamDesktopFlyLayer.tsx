@@ -282,8 +282,12 @@ export const FreeRoamDesktopFlyLayer: React.FC<Props> = ({
             const spd = 48;
             x += Math.cos(heading) * spd * dt;
             y += Math.sin(heading) * spd * dt;
-            const hw = width * 0.36;
-            const hh = height * 0.36;
+            const hw = width * 0.44;
+            const hh = height * 0.42;
+            // During active gameplay, politely keep the roaming 3D fly along screen margins so it never blocks the game center!
+            if (pkt?.autopilot && Math.abs(x) < width * 0.24 && Math.abs(y) < height * 0.24) {
+              heading = Math.atan2(y || 1, x || 1);
+            }
             if (Math.abs(x) > hw || Math.abs(y) > hh) {
               heading = Math.atan2(-y, -x);
               x = clampf(x, -hw, hw);

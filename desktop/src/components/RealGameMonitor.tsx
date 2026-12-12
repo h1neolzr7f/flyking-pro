@@ -77,8 +77,9 @@ export const RealGameMonitor: React.FC<Props> = ({
   const [canvasTool, setCanvasTool] = useState<"lock_player" | "drag_roi">("lock_player");
   const [dragBox, setDragBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [showKeyEditor, setShowKeyEditor] = useState(false);
+  const [showDebugBoxes, setShowDebugBoxes] = useState(false);
   const [flyEyePov, setFlyEyePov] = useState(false);
-  const [predictHalo, setPredictHalo] = useState(true);
+  const [predictHalo, setPredictHalo] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -147,8 +148,6 @@ export const RealGameMonitor: React.FC<Props> = ({
 
     if (imgRef.current && telemetry.capture_live) {
       ctx.drawImage(imgRef.current, 0, 0, w, h);
-      ctx.fillStyle = "rgba(4, 9, 20, 0.18)";
-      ctx.fillRect(0, 0, w, h);
     }
 
     const sx = w / (telemetry.stage.arena_w || 460);
@@ -158,38 +157,43 @@ export const RealGameMonitor: React.FC<Props> = ({
     const bx = telemetry.fly.bx * sx;
     const by = telemetry.fly.by * sy;
 
-    for (const b of telemetry.bullets) {
-      const x = b[0] * sx;
-      const y = b[1] * sy;
-      const r = Math.max(5, b[2] * sx + 3);
-      ctx.strokeStyle = "rgba(34, 211, 238, 0.85)";
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(x - r, y - r, r * 2, r * 2);
-      ctx.fillStyle = "#f43f5e";
-      ctx.beginPath();
-      ctx.arc(x, y, 2, 0, Math.PI * 2);
-      ctx.fill();
+    // Keep player's real game preview 100% pure & unedited unless debug boxes / halo are explicitly toggled on!
+    if (showDebugBoxes) {
+      for (const b of telemetry.bullets) {
+        const x = b[0] * sx;
+        const y = b[1] * sy;
+        const r = Math.max(5, b[2] * sx + 3);
+        ctx.strokeStyle = "rgba(34, 211, 238, 0.85)";
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+        ctx.fillStyle = "#f43f5e";
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    if (telemetry.capture_live) {
-      ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(bx - 22, by - 22, 44, 44);
-      ctx.fillStyle = "#facc15";
-      ctx.font = "bold 10px monospace";
-      ctx.fillText("BOSS", bx - 14, by - 26);
+    if (telemetry.capture_live && (showDebugBoxes || predictHalo)) {
+      if (showDebugBoxes) {
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.85)";
+        ctx.lineWidth = 1.8;
+        ctx.strokeRect(bx - 22, by - 22, 44, 44);
+        ctx.fillStyle = "#facc15";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText("BOSS", bx - 14, by - 26);
 
-      ctx.strokeStyle = "#f43f5e";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py, 14, 0, Math.PI * 2);
-      ctx.moveTo(px - 20, py);
-      ctx.lineTo(px + 20, py);
-      ctx.moveTo(px, py - 20);
-      ctx.lineTo(px, py + 20);
-      ctx.stroke();
-      ctx.fillStyle = "#34d399";
-      ctx.fillText("主角", px - 12, py + 26);
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 14, 0, Math.PI * 2);
+        ctx.moveTo(px - 20, py);
+        ctx.lineTo(px + 20, py);
+        ctx.moveTo(px, py - 20);
+        ctx.lineTo(px, py + 20);
+        ctx.stroke();
+        ctx.fillStyle = "#34d399";
+        ctx.fillText("主角", px - 12, py + 26);
+      }
 
       if (predictHalo && telemetry.neuro.sector_clearance?.length >= 9) {
         const sc = telemetry.neuro.sector_clearance;
@@ -254,7 +258,7 @@ export const RealGameMonitor: React.FC<Props> = ({
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
     }
-  }, [telemetry, dragBox, flyEyePov, predictHalo]);
+  }, [telemetry, dragBox, flyEyePov, predictHalo, showDebugBoxes]);
 
   const handleAttachWindow = async (win: DetectedWindow, startAuto: boolean) => {
     const prof = win.matched_profile;
@@ -559,6 +563,17 @@ export const RealGameMonitor: React.FC<Props> = ({
                 <RotateCcw className="w-3 h-3" /> 重置锁色
               </button>
             )}
+            <button
+              onClick={() => setShowDebugBoxes((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                showDebugBoxes
+                  ? "bg-cyan-500/25 text-cyan-100 border-cyan-400"
+                  : "bg-slate-900 border-slate-700 text-slate-300 hover:border-cyan-400/50"
+              }`}
+              title="默认关闭，仅在排查识别框时开启（绝不改动原游戏画面）"
+            >
+              🔍 识别调试框
+            </button>
             <button
               onClick={() => setPredictHalo((v) => !v)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${

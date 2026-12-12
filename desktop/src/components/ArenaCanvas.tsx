@@ -35,15 +35,6 @@ const BULLET_PALETTE = [
   { glow: "rgba(251,146,60,0.65)", rim: "#fb923c", core: "#fff7ed" },   // 6: Giant solar orb
 ];
 
-const SKIN_FILTER: Record<string, string> = {
-  boli_yingmeng: "hue-rotate(155deg) saturate(1.55) brightness(1.06)",
-  thunder_fly: "saturate(1.35) brightness(1.08)",
-  super_fly: "hue-rotate(195deg) saturate(1.5) brightness(1.08)",
-  gold_emperor: "hue-rotate(-135deg) saturate(1.45) brightness(1.12)",
-  cyber_esports: "hue-rotate(85deg) saturate(1.4) brightness(1.08)",
-  wild_drosophila: "none",
-};
-
 function drawMagicCircle(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -96,7 +87,7 @@ function drawMagicCircle(
 export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hexPov, setHexPov] = useState(false);
-  const [predictHalo, setPredictHalo] = useState(true);
+  const [predictHalo, setPredictHalo] = useState(false);
   const assetsRef = useRef<{
     bgShrine: HTMLImageElement;
     bgPhantasm: HTMLImageElement;
@@ -143,7 +134,8 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
     const h = canvas.height;
     const sx = w / (telemetry.stage.arena_w || 460);
     const sy = h / (telemetry.stage.arena_h || 580);
-    const skin = FLY_SKINS[telemetry.skin_id] ?? FLY_SKINS.boli_yingmeng;
+    // Game visuals stay 100% clean & untouched — cosplay skins ONLY dress the 3D showcase fly model!
+    const skin = FLY_SKINS.wild_drosophila;
     const isPhantasm = (telemetry.stage.index ?? 1) >= 5;
     const assets = assetsRef.current;
 
@@ -327,9 +319,7 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
 
     if (flyImg && flyImg.complete && flyImg.naturalWidth > 0) {
       const fSize = 54;
-      ctx.filter = SKIN_FILTER[telemetry.skin_id] ?? "none";
       ctx.drawImage(flyImg, -fSize / 2, -fSize / 2, fSize, fSize);
-      ctx.filter = "none";
     } else {
       ctx.fillStyle = skin.body;
       ctx.beginPath();

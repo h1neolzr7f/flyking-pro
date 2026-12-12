@@ -1,6 +1,6 @@
 # FlyKing Pro · 超级果蝇电玩高手 🪰⚡
 
-> **纯真实 Janelia MaleCNS 果蝇神经连接组驱动 · 60Hz 零外挂接管你自己的 PC 游戏 · 原版级 3D Three.js 桌面活蝇 & 23,000 胞体蝴蝶全脑 · 纯正「嗡嗡嗡」标点情绪语 · 透明桌面悬浮小插件 · 开放插件 SDK**
+> **你爱玩什么游戏就玩什么游戏（100% 保留原版游戏画面，绝不改画面/不改内存）· 60Hz 纯真实 Janelia MaleCNS 果蝇神经连接组替你操作 · 6 套 3D 果蝇模型展示皮肤（博丽蝇梦 / 雷霆战蝇 / 超蝇等）· 23,000 胞体 3D 蝴蝶全脑 · 纯正「嗡嗡嗡」标点情绪语**
 
 ![FlyKing Pro v1.1 Boli Yingmeng 3D Cosplay & 23k Brain](assets/preview_v6_boli_yingmeng.png)
 ![FlyKing Pro v1.1 16:9 Bilibili Dual-Pane Cinema Export](assets/preview_v6_bilibili_dual_pane.png)
