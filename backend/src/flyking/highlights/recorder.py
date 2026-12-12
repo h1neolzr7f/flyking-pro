@@ -29,7 +29,8 @@ from ..core.paths import get_art_dir, get_highlights_dir
 
 HIGHLIGHTS_DIR = get_highlights_dir()
 ART_DIR = get_art_dir()
-REC_W, REC_H = 460, 580  # Guaranteed even H.264 dimensions, ~0.8MB/frame -> ~140MB max for 180 frames
+REC_W, REC_H = 460, 580  # Guaranteed even H.264 dimensions for single-pane normalization
+DUAL_W, DUAL_H = 854, 480  # 16:9 Bilibili Cinema Dual-Pane (Left: 394px Neuro HUD | Right: 460px Gameplay)
 
 
 @dataclass
@@ -245,6 +246,88 @@ def _mux_audio_into_mp4(raw_mp4: Path, wav_path: Path, final_mp4: Path) -> bool:
     return res.returncode == 0 and final_mp4.exists() and final_mp4.stat().st_size > 1000
 
 
+def compose_bilibili_dual_pane(game_rgb: np.ndarray, neuro_meta: dict[str, Any]) -> np.ndarray:
+    """Compose a 16:9 (854x480) Bilibili-ready Dual-Pane Cinema frame:
+    Left (394x480): Butterfly Brain Activity + 8x8 Compound Eye + 16-Dir Prediction Compass + Style SSS!
+    Right (460x480): Live Gameplay Capture / AAA Danmaku Arena!"""
+    canvas = Image.new("RGB", (DUAL_W, DUAL_H), (6, 10, 20))
+    d = ImageDraw.Draw(canvas)
+
+    # Right pane (460x480): letterboxed gameplay
+    gp_im = Image.fromarray(game_rgb, mode="RGB")
+    gp_im.thumbnail((460, DUAL_H), Image.Resampling.BILINEAR)
+    rx = 394 + (460 - gp_im.width) // 2
+    ry = (DUAL_H - gp_im.height) // 2
+    canvas.paste(gp_im, (rx, ry))
+    d.line([(394, 0), (394, DUAL_H)], fill=(34, 211, 238), width=2)
+
+    # Left pane (394x480): Bilibili Cyber-Bio Telemetry Dashboard
+    d.rectangle([12, 10, 382, 46], fill=(15, 23, 42), outline=(56, 189, 248))
+    brain_id = str(neuro_meta.get("brain_id", "L2_slim2k_noMB"))[:20]
+    skin_id = str(neuro_meta.get("skin_id", "boli_yingmeng"))[:16]
+    d.text((22, 16), f"FLYKINGS PRO v1.1 | {brain_id}", fill=(125, 211, 252))
+    d.text((22, 31), f"SKIN: {skin_id.upper()} | 23K MALECNS 3D", fill=(250, 204, 21))
+
+    # 1. Stylized Butterfly Brain Firing Visualization (12, 56 -> 382, 206)
+    d.rectangle([12, 56, 382, 206], fill=(4, 8, 18), outline=(168, 85, 247))
+    d.ellipse([54, 74, 174, 190], fill=(18, 30, 56), outline=(56, 189, 248))
+    d.ellipse([220, 74, 340, 190], fill=(18, 30, 56), outline=(56, 189, 248))
+    d.ellipse([142, 72, 252, 186], fill=(32, 24, 52), outline=(192, 132, 252))
+    spikes = neuro_meta.get("active_spikes", [])
+    for idx, sp in enumerate(spikes[:42]):
+        ang = (sp * 1.61803) % (2.0 * math.pi)
+        rad = 18.0 + (sp % 48)
+        cx = 197 + int(math.cos(ang) * rad * 1.75)
+        cy = 131 + int(math.sin(ang) * rad * 0.85)
+        col = (250, 204, 21) if idx < 4 else ((56, 189, 248) if sp % 2 == 0 else (251, 146, 60))
+        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=col)
+    gf_pct = int(float(neuro_meta.get("gf_potential", 0.0)) * 100)
+    d.text((20, 190), f"GF DNp01: {gf_pct}%   ACTIVE SPIKES: {len(spikes)}", fill=(250, 204, 21))
+
+    # 2. Compound Eye 8x8 Heatmap (Left bottom-mid) + 16-Dir Prediction Compass (Right bottom-mid)
+    d.rectangle([12, 216, 192, 366], fill=(10, 16, 32), outline=(34, 211, 238))
+    d.text((22, 222), "COMPOUND EYE (8x8)", fill=(103, 232, 249))
+    fovea = neuro_meta.get("fovea_ttc", [])
+    for r_i in range(min(8, len(fovea))):
+        row = fovea[r_i]
+        for c_i in range(min(8, len(row))):
+            val = float(row[c_i])
+            x0 = 26 + c_i * 19
+            y0 = 240 + r_i * 14
+            col = (244, 63, 94) if val > 0.5 else ((56, 189, 248) if val > 0.15 else (26, 38, 64))
+            d.rectangle([x0, y0, x0 + 15, y0 + 11], fill=col)
+
+    d.rectangle([202, 216, 382, 366], fill=(10, 16, 32), outline=(52, 211, 153))
+    d.text((212, 222), "PREDICT COMPASS", fill=(110, 231, 183))
+    cx_p, cy_p = 292, 298
+    clearance = neuro_meta.get("sector_clearance", [])
+    for k in range(1, min(9, len(clearance))):
+        ang = -math.pi / 2 + (k - 1) * (math.pi / 4)
+        cl = max(0.15, min(1.0, float(clearance[k])))
+        ex = cx_p + int(math.cos(ang) * 52 * cl)
+        ey = cy_p + int(math.sin(ang) * 52 * cl)
+        c_ray = (52, 211, 153) if cl > 0.55 else ((250, 204, 21) if cl > 0.3 else (244, 63, 94))
+        d.line([(cx_p, cy_p), (ex, ey)], fill=c_ray, width=3)
+    vx = float(neuro_meta.get("vx", 0.0))
+    vy = float(neuro_meta.get("vy", 0.0))
+    d.line([(cx_p, cy_p), (cx_p + int(vx * 36), cy_p + int(vy * 36))], fill=(255, 255, 255), width=4)
+    d.ellipse([cx_p - 5, cy_p - 5, cx_p + 5, cy_p + 5], fill=(56, 189, 248))
+
+    # 3. Bottom Style + Buzz Subtitles Banner
+    d.rectangle([12, 376, 382, 468], fill=(15, 23, 42), outline=(250, 204, 21))
+    grade = str(neuro_meta.get("style_grade", "SSS"))
+    score = float(neuro_meta.get("style_score", 95.0))
+    combo = int(neuro_meta.get("graze_combo", 0))
+    hz = float(neuro_meta.get("wingbeat_hz", 220.0))
+    db = int(neuro_meta.get("deathbombs", 0))
+    d.text((24, 388), f"STYLE {grade}  {score:5.1f} pt   GRAZE x{combo}", fill=(250, 204, 21))
+    d.text((24, 412), f"WINGBEAT: {hz:5.0f} Hz   DEATHBOMB: {db}", fill=(56, 189, 248))
+    buzz_str = "BZZZ---!! BZZZ~!!" if grade in ("SSS", "SS") else "BZZZ! BZZZ~!"
+    d.text((24, 438), f"FLY VOICE: {buzz_str}  [100% REAL CONNECTOME]", fill=(52, 211, 153))
+
+    return np.asarray(canvas, dtype=np.uint8)
+
+
 class HighlightRecorder:
     """Memory-bounded ring-buffer highlight saver exporting uniform even-size MP4 + GIF."""
 
@@ -271,8 +354,11 @@ class HighlightRecorder:
                 )
             )
 
-    def push_frame(self, rgb: np.ndarray) -> None:
-        self.buffer.append(normalize_frame_for_buffer(rgb))
+    def push_frame(self, rgb: np.ndarray, neuro_meta: dict[str, Any] | None = None) -> None:
+        if neuro_meta is not None:
+            self.buffer.append(compose_bilibili_dual_pane(rgb, neuro_meta))
+        else:
+            self.buffer.append(normalize_frame_for_buffer(rgb))
 
     def trigger_export(
         self, title: str, reason: str, style_grade: str, style_score: float, force: bool = False,
@@ -308,7 +394,12 @@ class HighlightRecorder:
                     tmp_video.unlink(missing_ok=True)
                 tmp_wav.unlink(missing_ok=True)
                 gif_frames = [
-                    np.asarray(Image.fromarray(f).resize((230, 290), Image.Resampling.BILINEAR))
+                    np.asarray(
+                        Image.fromarray(f).resize(
+                            (426, 240) if f.shape[1] > f.shape[0] else (230, 290),
+                            Image.Resampling.BILINEAR,
+                        )
+                    )
                     for f in frames[::2]
                 ]
                 imageio.mimsave(str(gif_path), gif_frames, duration=66.7, loop=0)

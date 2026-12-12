@@ -127,7 +127,7 @@ export const StudioApp: React.FC<Props> = ({
   const autoRescue = telemetry?.auto_rescue_guard ?? status?.auto_rescue_guard ?? true;
   const playstyle = telemetry?.playstyle ?? status?.playstyle ?? "showoff";
   const brainId = telemetry?.brain_id ?? status?.brain_id ?? "L2_slim2k_noMB";
-  const skinId = telemetry?.skin_id ?? status?.skin_id ?? "cyber_cyan";
+  const skinId = telemetry?.skin_id ?? status?.skin_id ?? "boli_yingmeng";
   const adapterId = telemetry?.adapter_id ?? status?.adapter_id ?? "desktop_window";
   const isRealGameMode = adapterId !== "builtin_arena";
   const hasRealWindow = Boolean(status?.attached_game?.hwnd);
@@ -360,29 +360,55 @@ export const StudioApp: React.FC<Props> = ({
                 onClick={handleCapture}
                 className="py-2.5 px-3 rounded-xl font-bold text-sm bg-gradient-to-r from-pink-500/80 to-purple-500/80 hover:brightness-110 text-white flex items-center justify-center gap-2 border border-pink-400/40"
               >
-                <Camera className="w-4 h-4" /> F6 抓拍高光 GIF/MP4
+                <Camera className="w-4 h-4" /> F6 B站双屏高光 MP4
               </button>
             </div>
 
-            {/* Automatic Anti-Death Guardian Toggle */}
-            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div className="flex items-center gap-2 text-xs">
-                <ShieldCheck className={`w-4 h-4 ${autoRescue ? "text-emerald-400" : "text-slate-500"}`} />
-                <div>
-                  <span className="font-bold text-slate-100">危急自动防暴毙护航</span>
-                  <span className="text-[10px] text-slate-400 ml-1.5">手操快撞弹自动接管避险 2 秒再归还</span>
+            {/* Automatic Anti-Death Guardian + Auto-Deathbomb X-Key Guard */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div className="flex items-center gap-1.5 text-xs min-w-0">
+                  <ShieldCheck className={`w-4 h-4 flex-shrink-0 ${autoRescue ? "text-emerald-400" : "text-slate-500"}`} />
+                  <div className="truncate">
+                    <div className="font-bold text-slate-100 text-[11px]">危急防暴毙护航</div>
+                    <div className="text-[9px] text-slate-400">手操快撞自动救场</div>
+                  </div>
                 </div>
+                <button
+                  onClick={() => onApi("/api/control/auto_rescue", { enabled: !autoRescue })}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border flex-shrink-0 ${
+                    autoRescue
+                      ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
+                      : "bg-slate-800 border-slate-700 text-slate-400"
+                  }`}
+                >
+                  {autoRescue ? "开" : "关"}
+                </button>
               </div>
-              <button
-                onClick={() => onApi("/api/control/auto_rescue", { enabled: !autoRescue })}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                  autoRescue
-                    ? "bg-emerald-500/20 border-emerald-400/50 text-emerald-300"
-                    : "bg-slate-800 border-slate-700 text-slate-400"
-                }`}
-              >
-                {autoRescue ? "已开启" : "已关闭"}
-              </button>
+
+              <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
+                <div className="flex items-center gap-1.5 text-xs min-w-0">
+                  <span className="text-sm flex-shrink-0">💣</span>
+                  <div className="truncate">
+                    <div className="font-bold text-slate-100 text-[11px]">1帧自动决死 Bomb</div>
+                    <div className="text-[9px] text-slate-400">死局自动拍 X 键保命</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() =>
+                    onApi("/api/control/deathbomb", {
+                      enabled: !(telemetry?.auto_deathbomb ?? status?.auto_deathbomb ?? true),
+                    })
+                  }
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border flex-shrink-0 ${
+                    (telemetry?.auto_deathbomb ?? status?.auto_deathbomb ?? true)
+                      ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
+                      : "bg-slate-800 border-slate-700 text-slate-400"
+                  }`}
+                >
+                  {(telemetry?.auto_deathbomb ?? status?.auto_deathbomb ?? true) ? "开" : "关"}
+                </button>
+              </div>
             </div>
 
             {clipNotice && (
@@ -391,26 +417,27 @@ export const StudioApp: React.FC<Props> = ({
               </div>
             )}
 
-            {/* 3 Playstyle Switches */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* 4 Playstyle Switches (including Bilibili-inspired Aggro Elbow-Strike!) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(
                 [
-                  ["showoff", "👑 装逼擦弹流", "贴脸刷 SSS"],
-                  ["zen_lnn", "🧘 零伤禅意流", "稳如老狗"],
-                  ["clutch_rescue", "🔥 丝血救场流", "极限保命"],
+                  ["showoff", "👑 装逼擦弹", "贴脸刷 SSS"],
+                  ["aggro_elbow", "💥 狂暴肘击", "前压贴脸输出"],
+                  ["zen_lnn", "🧘 零伤禅意", "稳如老狗"],
+                  ["clutch_rescue", "🔥 丝血救场", "极限保命"],
                 ] as [PlayStyle, string, string][]
               ).map(([id, label, sub]) => (
                 <button
                   key={id}
                   onClick={() => onApi("/api/control/playstyle", { playstyle: id })}
-                  className={`rounded-xl px-2.5 py-2 text-left border transition ${
+                  className={`rounded-xl px-2 py-2 text-left border transition ${
                     playstyle === id
                       ? "bg-cyan-500/20 border-cyan-400 text-white shadow-[0_0_12px_rgba(34,211,238,0.25)]"
                       : "bg-slate-900/70 border-slate-800 text-slate-400 hover:border-slate-600"
                   }`}
                 >
-                  <div className="text-xs font-bold">{label}</div>
-                  <div className="text-[10px] opacity-75">{sub}</div>
+                  <div className="text-[11px] font-bold whitespace-nowrap">{label}</div>
+                  <div className="text-[9px] opacity-75 whitespace-nowrap">{sub}</div>
                 </button>
               ))}
             </div>

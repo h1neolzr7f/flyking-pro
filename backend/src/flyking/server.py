@@ -179,10 +179,12 @@ class FlyKingRuntime:
         self.playstyle: PlayStyle = "showoff"
         self.autopilot: bool = False
         self.auto_rescue_guard: bool = True  # Automatic anti-death guardian during manual play!
+        self.auto_deathbomb: bool = True     # Auto 1-frame Deathbomb (X-key) on unavoidable lethal frames!
+        self.deathbomb_count: int = 0
         self.rescue_active: bool = False
         self.rescue_timer_frames: int = 0
         self.paused: bool = False
-        self.skin_id: str = "cyber_cyan"
+        self.skin_id: str = "boli_yingmeng"  # Iconic 3D Miko-bow Fruit Fly default!
         self.manual_action = ControlAction(0.0, 0.0, False, True)
 
         # Living Drosophila biological physiology state (Dopamine / Octopamine / Grooming / Banana Feeding!)
@@ -221,7 +223,11 @@ class FlyKingRuntime:
 
     def _load_brain(self, brain_id: str) -> ConnectomeBrainEngine:
         meta = self.registry.brains.get(brain_id) or BUILTIN_BRAINS["L2_slim2k_noMB"]
-        return ConnectomeBrainEngine(variant=meta["variant"], ckpt_path=meta["ckpt"])
+        return ConnectomeBrainEngine(
+            variant=meta["variant"],
+            ckpt_path=meta["ckpt"],
+            untrained=bool(meta.get("untrained", False)),
+        )
 
     def _release_keys_now(self) -> None:
         if isinstance(self.adapter, DesktopVisionAdapter) and self.adapter.kb:
@@ -383,6 +389,8 @@ class FlyKingRuntime:
         return {
             "autopilot": self.autopilot,
             "auto_rescue_guard": self.auto_rescue_guard,
+            "auto_deathbomb": self.auto_deathbomb,
+            "deathbomb_count": self.deathbomb_count,
             "rescue_active": self.rescue_active,
             "playstyle": self.playstyle,
             "brain_id": self.brain_id,
@@ -440,6 +448,7 @@ class FlyKingRuntime:
                 p.px, p.py, p.bx, p.by, p.bullets,
                 arena_w=p.arena_w, arena_h=p.arena_h,
                 playstyle=self.playstyle,
+                auto_deathbomb=self.auto_deathbomb,
             )
 
             # Automatic Anti-Death Guardian: if manual play is about to get hit -> auto clutch rescue!
@@ -459,7 +468,9 @@ class FlyKingRuntime:
                 auto_rescued_now = True
 
             if self.autopilot:
-                act = ControlAction(dec.move_x, dec.move_y, dec.focus, shoot=True)
+                if dec.bomb:
+                    self.deathbomb_count += 1
+                act = ControlAction(dec.move_x, dec.move_y, dec.focus, shoot=True, bomb=dec.bomb)
                 manual_override = False
             else:
                 act = self.manual_action
@@ -568,10 +579,25 @@ class FlyKingRuntime:
                 if m:
                     new_msgs.append(m)
 
-            # Fixed-size memory-safe 30fps ring-buffer recording
+            # Fixed-size memory-safe 30fps ring-buffer recording (16:9 Bilibili Dual-Pane Cinema!)
             if self._frame_seq % 2 == 0 and game_active:
+                neuro_meta = {
+                    "brain_id": self.brain_id,
+                    "skin_id": self.skin_id,
+                    "style_grade": style.grade,
+                    "style_score": style.score,
+                    "graze_combo": style.graze_combo,
+                    "wingbeat_hz": wing_hz,
+                    "gf_potential": dec.gf_potential,
+                    "fovea_ttc": dec.fovea_ttc,
+                    "sector_clearance": dec.sector_clearance,
+                    "vx": act.move_x,
+                    "vy": act.move_y,
+                    "active_spikes": dec.active_spikes,
+                    "deathbombs": self.deathbomb_count,
+                }
                 if nxt.frame_rgb is not None:
-                    self.recorder.push_frame(nxt.frame_rgb)
+                    self.recorder.push_frame(nxt.frame_rgb, neuro_meta=neuro_meta)
                 elif not is_desktop:
                     snap = render_arena_snapshot(
                         nxt.px, nxt.py, nxt.bx, nxt.by, nxt.bullets,
@@ -580,7 +606,7 @@ class FlyKingRuntime:
                         self.brain_id, self._frame_seq, nxt.boss_hp_ratio,
                         style.graze_combo, list(self.trail), dec.showoff_spark,
                     )
-                    self.recorder.push_frame(snap)
+                    self.recorder.push_frame(snap, neuro_meta=neuro_meta)
 
             new_clip = None
             if hl_reason is not None and game_active:
@@ -602,6 +628,8 @@ class FlyKingRuntime:
                 "frame": self._frame_seq,
                 "autopilot": self.autopilot,
                 "auto_rescue_guard": self.auto_rescue_guard,
+                "auto_deathbomb": self.auto_deathbomb,
+                "deathbomb_count": self.deathbomb_count,
                 "rescue_active": self.rescue_active,
                 "playstyle": self.playstyle,
                 "brain_id": self.brain_id,
@@ -847,6 +875,12 @@ async def ctrl_autopilot(req: AutopilotReq) -> dict[str, Any]:
 @app.post("/api/control/auto_rescue")
 async def ctrl_auto_rescue(req: AutoRescueReq) -> dict[str, Any]:
     runtime.auto_rescue_guard = req.enabled
+    return runtime.status_dict()
+
+
+@app.post("/api/control/deathbomb")
+async def ctrl_deathbomb(req: AutoRescueReq) -> dict[str, Any]:
+    runtime.auto_deathbomb = req.enabled
     return runtime.status_dict()
 
 

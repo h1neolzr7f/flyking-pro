@@ -298,6 +298,13 @@ class BuiltinArenaAdapter(GameAdapter):
             if np.any(oob):
                 self.b_active[idx[oob]] = False
 
+        # Auto-Deathbomb Shockwave (clears bullets in 185px radius & grants 60f invuln!)
+        if action.bomb and self.invuln == 0 and np.any(self.b_active):
+            idx = np.flatnonzero(self.b_active)
+            d_bomb = np.hypot(self.b_x[idx] - self.px, self.b_y[idx] - self.py)
+            self.b_active[idx[d_bomb < 195.0]] = False
+            self.invuln = 60
+
         # Collision + Graze check
         hits_delta = 0
         graze_delta = 0

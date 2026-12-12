@@ -2,7 +2,8 @@
 
 > **纯真实 Janelia MaleCNS 果蝇神经连接组驱动 · 60Hz 零外挂接管你自己的 PC 游戏 · 原版级 3D Three.js 桌面活蝇 & 23,000 胞体蝴蝶全脑 · 纯正「嗡嗡嗡」标点情绪语 · 透明桌面悬浮小插件 · 开放插件 SDK**
 
-![FlyKing Pro Studio Commander](assets/preview_v5_buzz_gold_banana.png)
+![FlyKing Pro v1.1 Boli Yingmeng 3D Cosplay & 23k Brain](assets/preview_v6_boli_yingmeng.png)
+![FlyKing Pro v1.1 16:9 Bilibili Dual-Pane Cinema Export](assets/preview_v6_bilibili_dual_pane.png)
 ![FlyKing Pro Transparent Desktop Overlay](assets/preview_v4_webgl_overlay.png)
 
 ---
@@ -17,7 +18,14 @@
 
 2. **原版级 3D WebGL 真蝇沉浸系统（融合 MIT `desktop-fly` 3D 引擎 + CC BY 4.0 MaleCNS 全脑）**
    - 🧠 **23,000 真实电镜胞体 3D 蝴蝶全脑 (`GlassBrainWidget`)**：直接提取官方 **Janelia/Google MaleCNS v1.0（CC BY 4.0）** 23,000 个纯脑部真实 3D EM 胞体坐标，采用 Three.js `AdditiveBlending` 点云 + 56 槽白炽 3D 神经闪光球池 + 黄金巨纤维逃逸神经 `DNp01` + 3D `Raycaster` 点击任意脑区注入电流 + 底部神经脉冲光栅（左脑蓝/右脑橙 + 转向差黄线）。
-   - 🪰 **3D 写实六足活蝇桌宠 & 全桌面自由爬行 (`FreeRoamDesktopFlyLayer`)**：完整移植 `DenisSergeevitch/desktop-fly`（MIT）Three.js 六足写实果蝇模型、条纹腹部贴图、三角步态与 `PCFSoftShadowMap` 软阴影，支持 **4 套 3D PBR 皮肤实时切换**（野生真蝇 / 黄金弹幕皇 / 红魔猩红蝇 / 机甲霓虹蝇）、**鼠标靠近惊飞（`LC4/DNp01` 联动）**、**窗口边缘落脚巡逻**、**`🍌 喂香蕉糖水`（微距特写伸口器舔 3D 香蕉）**、**`🧼 搓脸理毛`**、达成 `SS/SSS` 自动佩戴 **3D 黄金卡米那墨镜**，以及真游戏代打 **`⚡ 省电`** 30fps 核显节流。
+   - 🪰 **3D 写实六足活蝇桌宠 & 全桌面自由爬行 (`FreeRoamDesktopFlyLayer`)**：完整移植 `DenisSergeevitch/desktop-fly`（MIT）Three.js 六足写实果蝇模型、条纹腹部贴图、三角步态与 `PCFSoftShadowMap` 软阴影，内置 **6 套 3D 可穿戴 Cosplay 皮肤实时切换**：
+     - 🎀 **博丽蝇梦 / 傅丽蝇梦**（红白巫女大蝴蝶结 + 悬浮阴阳玉）
+     - ⚡ **雷霆战蝇**（钴蓝战机双翼离子推进器 + 战术目镜）
+     - 🦸 **超蝇 (Super Fly)**（3D 动态飘扬红披风 + 黄金 S 胸章 + 镭射红眼）
+     - 👑 **黄金弹幕皇**（24K 流金躯体 + 3D 五尖黄金王冠）
+     - 🎧 **电竞战蝇**（暗黑碳纤机甲 + 3D 发光 RGB 电竞耳麦）
+     - 🪰 **野生原版真蝇**（1:1 原版写实果蝇）
+     同时支持 **鼠标靠近惊飞（`LC4/DNp01` 联动）**、**窗口边缘落脚巡逻**、**`🍌 喂香蕉糖水`（微距特写伸口器舔 3D 香蕉）**、**`🧼 搓脸理毛`**、**`🧭 预测光环`（16 方向安全通道 + 下一帧预测矢量）**、**`💥 狂暴肘击流`**、**`💣 1 帧自动决死 Bomb`**，以及真游戏代打 **`⚡ 省电`** 30fps 核显节流。
    - 🐝 **纯正「嗡嗡嗡」标点情绪语 + Web Audio 标点韵律嗡鸣合成**：果蝇本体只用纯正「嗡嗡嗡」与丰富标点表达情绪（如得意 `嗡——！！嗡嗡~♡`、受惊 `嗡！？嗡嗡嗡！！！⚡`、理毛 `嗡… 嗡~。`），内置 3 套人设标点风格（156 条纯嗡语）与实时标点韵律嗡鸣合成器，搭配人类/观众蝇弹幕直播间充当「嘴替翻译」，喜剧反差拉满！
    - 👁️ **六角蜂窝复眼雷达 + 双模式复眼 POV 滤镜 + 生物声学引擎**：真实六边形小眼阵列雷达、真游戏/沙盒一键切换六边形复眼视角，以及可开关的 195–248Hz 动态振翅与膜片钳脑电点击音。
 
@@ -25,9 +33,10 @@
    - **`L2_slim2k_noMB`（全能王者 · 1,131N / 11,814 突触 / 56 DN）**：8 关 Boss Rush 100% 1CC / 60% 零伤 LNN，原生未改 TH06 JS 零样本 85% 无伤。
    - **`L1_slim2k_mb`（蘑菇体学霸 · 2,000N / 25,346 突触 / 56 DN）**：TH06 T2-30s 98.0% 最高无伤、Style SSS 94.0。
    - **`L0_tierA_full`（完整全脑皇 · 6,497N / 305,852 突触 / 161 DN）**：完整 Tier-A MaleCNS 视觉-降维连接组。
+   - **`C0_dumb_fly`（原生傻瓜果蝇 · 未训练对照组）**：未训练原生连接组，一键体验撞弹发懵对比弹幕王的节目效果！
 
-4. **自动/手动 `F6` 导出带「嗡嗡嗡」+ SSS 音轨的高光 MP4 & GIF**
-   - 达成 `STYLE SSS`、极限擦弹、Boss 击破或按下 `F6` 自动导出带 **44.1kHz 立体声真蝇嗡鸣与街机和弦 AAC 音轨** 的 H.264 MP4 与轻量 GIF。
+4. **自动/手动 `F6` 一键直出 16:9 B站双屏大片 MP4 & GIF**
+   - 自动合成 **854×480 (16:9) 双栏分屏**（左：全脑神经热点 + 8×8 复眼雷达 + 16 方向预测罗盘 + Style & 嗡嗡语字幕｜右：实战游戏画面），并混入 **44.1kHz 立体声真蝇嗡鸣与街机和弦 AAC 音轨**，导出直接可发 B 站 / 抖音！
 
 ---
 

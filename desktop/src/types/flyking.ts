@@ -1,4 +1,4 @@
-export type PlayStyle = "showoff" | "zen_lnn" | "clutch_rescue";
+export type PlayStyle = "showoff" | "zen_lnn" | "clutch_rescue" | "aggro_elbow";
 export type ChatterLevel = "quiet" | "normal" | "chatty";
 
 export interface CommentaryMessage {
@@ -43,6 +43,8 @@ export interface TelemetryPacket {
   frame: number;
   autopilot: boolean;
   auto_rescue_guard?: boolean;
+  auto_deathbomb?: boolean;
+  deathbomb_count?: number;
   rescue_active: boolean;
   playstyle: PlayStyle;
   brain_id: string;
@@ -116,6 +118,8 @@ export interface TelemetryPacket {
 export interface StatusPayload {
   autopilot: boolean;
   auto_rescue_guard: boolean;
+  auto_deathbomb?: boolean;
+  deathbomb_count?: number;
   rescue_active: boolean;
   playstyle: PlayStyle;
   brain_id: string;
@@ -204,49 +208,71 @@ export interface FlySkinTheme {
 }
 
 export const FLY_SKINS: Record<string, FlySkinTheme> = {
-  cyber_cyan: {
-    id: "cyber_cyan",
-    name: "赛博电光蝇",
-    tagline: "极光青翼 · 经典弹幕王涂装",
-    body: "#facc15",
-    wing: "rgba(186, 230, 253, 0.82)",
-    wingStroke: "#22d3ee",
+  boli_yingmeng: {
+    id: "boli_yingmeng",
+    name: "🎀 博丽蝇梦 (傅丽蝇梦)",
+    tagline: "红白巫女大蝴蝶结 + 悬浮阴阳玉 · B站 30W 爆款同款反差萌",
+    body: "#fb7185",
+    wing: "rgba(255, 228, 230, 0.85)",
+    wingStroke: "#e11d48",
     eye: "#ef4444",
-    trail: "#22d3ee",
-    aura: "rgba(34, 211, 238, 0.35)",
+    trail: "#fb7185",
+    aura: "rgba(244, 63, 94, 0.42)",
+  },
+  thunder_fly: {
+    id: "thunder_fly",
+    name: "⚡ 雷霆战蝇",
+    tagline: "双翼离子喷射推进器 + 战机战术目镜 · 钴蓝雷电涂装",
+    body: "#38bdf8",
+    wing: "rgba(103, 232, 249, 0.82)",
+    wingStroke: "#0284c7",
+    eye: "#22d3ee",
+    trail: "#38bdf8",
+    aura: "rgba(56, 189, 248, 0.45)",
+  },
+  super_fly: {
+    id: "super_fly",
+    name: "🦸 超蝇 (Super Fly)",
+    tagline: "3D 动态飘扬红披风 + 黄金S胸章 + 镭射热视线红眼",
+    body: "#3b82f6",
+    wing: "rgba(224, 242, 254, 0.82)",
+    wingStroke: "#e11d48",
+    eye: "#ff1e42",
+    trail: "#f43f5e",
+    aura: "rgba(59, 130, 246, 0.45)",
   },
   gold_emperor: {
     id: "gold_emperor",
-    name: "黄金弹幕皇",
-    tagline: "至尊流金 · SSS 专属王者光环",
+    name: "👑 黄金弹幕皇",
+    tagline: "24K 至尊流金躯体 + 3D 五尖黄金王冠 · SSS 王者排面",
     body: "#fef08a",
-    wing: "rgba(254, 240, 138, 0.78)",
+    wing: "rgba(254, 240, 138, 0.80)",
     wingStroke: "#f59e0b",
     eye: "#f97316",
     trail: "#facc15",
-    aura: "rgba(250, 204, 21, 0.4)",
+    aura: "rgba(250, 204, 21, 0.45)",
   },
-  scarlet_remilia: {
-    id: "scarlet_remilia",
-    name: "红魔猩红蝇",
-    tagline: "绯红恶魔翼 · 致敬东方红魔乡",
-    body: "#fda4af",
-    wing: "rgba(251, 113, 133, 0.72)",
-    wingStroke: "#e11d48",
-    eye: "#fff1f2",
-    trail: "#fb7185",
-    aura: "rgba(244, 63, 94, 0.38)",
-  },
-  neon_mecha: {
-    id: "neon_mecha",
-    name: "机甲霓虹蝇",
-    tagline: "紫罗兰光子翼 · 零伤外骨骼",
+  cyber_esports: {
+    id: "cyber_esports",
+    name: "🎧 电竞战蝇",
+    tagline: "暗黑碳纤机甲 + 3D 发光 RGB 电竞耳麦 · 职业哥代打专属",
     body: "#e9d5ff",
-    wing: "rgba(192, 132, 252, 0.76)",
+    wing: "rgba(192, 132, 252, 0.78)",
     wingStroke: "#a855f7",
     eye: "#34d399",
     trail: "#c084fc",
-    aura: "rgba(168, 85, 247, 0.38)",
+    aura: "rgba(168, 85, 247, 0.42)",
+  },
+  wild_drosophila: {
+    id: "wild_drosophila",
+    name: "🪰 野生原版真蝇",
+    tagline: "1:1 复刻 desktop-fly 原版写实黑腹果蝇 · 零配饰纯自然生物",
+    body: "#d6a468",
+    wing: "rgba(226, 232, 240, 0.72)",
+    wingStroke: "#94a3b8",
+    eye: "#dc2626",
+    trail: "#22d3ee",
+    aura: "rgba(34, 211, 238, 0.30)",
   },
 };
 

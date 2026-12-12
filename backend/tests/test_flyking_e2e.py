@@ -253,3 +253,44 @@ def test_pure_buzz_language_laser_discretization_and_mp4_audio_mux() -> None:
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     probe = subprocess.run([ffmpeg_exe, "-i", str(mp4)], capture_output=True, text=True)
     assert "Video:" in probe.stderr and "Audio: aac" in probe.stderr, probe.stderr
+
+
+def test_v11_aggro_elbow_deathbomb_dumb_fly_and_bilibili_dual_pane() -> None:
+    from flyking.highlights.recorder import DUAL_H, DUAL_W, compose_bilibili_dual_pane
+
+    # 1. C0_dumb_fly untrained control strictly obeys Dale's Law
+    meta_dumb = BUILTIN_BRAINS["C0_dumb_fly"]
+    dumb = ConnectomeBrainEngine(meta_dumb["variant"], meta_dumb["ckpt"], untrained=True)
+    assert dumb.dales_ok and dumb.dales_sign_flips == 0 and dumb.untrained is True
+
+    # 2. aggro_elbow playstyle & 1-frame Auto-Deathbomb on unavoidable surrounded frame!
+    meta_king = BUILTIN_BRAINS["L2_slim2k_noMB"]
+    king = ConnectomeBrainEngine(meta_king["variant"], meta_king["ckpt"])
+    # Surround player at (230, 440) tightly from all 8 directions (<3.5px) -> must fire Deathbomb!
+    ring = np.array(
+        [[230.0 + np.cos(a) * 4.0, 440.0 + np.sin(a) * 4.0, 0.0, 0.0, 5.0] for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)],
+        dtype=np.float32,
+    )
+    dec = king.step(230.0, 440.0, 230.0, 120.0, ring, playstyle="aggro_elbow", auto_deathbomb=True)
+    assert dec.bomb is True
+
+    # 3. 16:9 Bilibili Dual-Pane Cinema frame composition (854x480 guaranteed even dimensions!)
+    frame = compose_bilibili_dual_pane(
+        np.full((580, 460, 3), 22, dtype=np.uint8),
+        {
+            "brain_id": "L2_slim2k_noMB",
+            "skin_id": "boli_yingmeng",
+            "style_grade": "SSS",
+            "style_score": 98.5,
+            "graze_combo": 42,
+            "wingbeat_hz": 224.0,
+            "gf_potential": 0.72,
+            "fovea_ttc": [[0.2] * 8 for _ in range(8)],
+            "sector_clearance": [0.8] * 17,
+            "vx": 0.7,
+            "vy": -0.7,
+            "active_spikes": list(range(30)),
+            "deathbombs": 1,
+        },
+    )
+    assert frame.shape == (DUAL_H, DUAL_W, 3) and frame.shape[0] % 2 == 0 and frame.shape[1] % 2 == 0

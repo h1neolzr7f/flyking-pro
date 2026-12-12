@@ -58,7 +58,7 @@ BDY_CENTERS = np.linspace(0.0, 450.0, 8, dtype=np.float32)
 PX_CENTERS = np.linspace(0.10, 0.90, 4, dtype=np.float32)
 PY_CENTERS = np.linspace(0.18, 0.90, 5, dtype=np.float32)
 
-PlayStyle = Literal["showoff", "zen_lnn", "clutch_rescue"]
+PlayStyle = Literal["showoff", "zen_lnn", "clutch_rescue", "aggro_elbow"]
 
 BUILTIN_BRAINS: dict[str, dict[str, Any]] = {
     "L2_slim2k_noMB": {
@@ -94,6 +94,18 @@ BUILTIN_BRAINS: dict[str, dict[str, Any]] = {
         "dns": 161,
         "badge": "FULL CONNECTOME",
     },
+    "C0_dumb_fly": {
+        "id": "C0_dumb_fly",
+        "name": "原生傻瓜果蝇 (未训练对照)",
+        "tagline": "致敬B站《Easy弹幕全不避》！未训练原生连接组，撞弹发懵对比节目效果拉满",
+        "variant": "L2_slim2k_noMB",
+        "ckpt": str(BRAINS_DIR / "L2_slim2k_noMB_DANMAKU_KING.npz"),
+        "neurons": 1131,
+        "synapses": 11814,
+        "dns": 56,
+        "badge": "DUMB CONTROL",
+        "untrained": True,
+    },
 }
 
 
@@ -112,6 +124,7 @@ class BrainDecision:
     move_y: float
     focus: bool
     shoot: bool
+    bomb: bool
     lplc2_peak: float
     dn_energy: float
     min_bullet_dist: float
@@ -134,14 +147,17 @@ class BrainDecision:
 class ConnectomeBrainEngine:
     """Zero-JAX, Dale's-Law sparse recurrent fruit-fly brain engine for real-time play."""
 
-    def __init__(self, variant: str, ckpt_path: str | Path, silenced: bool = False):
+    def __init__(self, variant: str, ckpt_path: str | Path, silenced: bool = False, untrained: bool = False):
         self.variant = variant
         self.ckpt_path = Path(ckpt_path)
         self.spec: ConnectomeSpec = load_connectome(variant)
         self.silenced = silenced
+        self.untrained = untrained
         data = np.load(self.ckpt_path)
 
         syn_logit = data["brain.syn_logit"].astype(np.float32)
+        if untrained:
+            syn_logit = np.zeros_like(syn_logit)
         gain = 0.1 + 3.9 * _sigmoid(syn_logit)
         w_eff = (self.spec.edge_bio_weight * gain).astype(np.float32)
 
@@ -162,8 +178,13 @@ class ConnectomeBrainEngine:
         else:
             self.leak = _sigmoid(ll[self.spec.node_type_id]).astype(np.float32)
         self.dn_scale = data["brain.dn_scale"].astype(np.float32)
-        self.actor_w1 = data["actor.w1"].astype(np.float32)
-        self.actor_w2 = data["actor.w2"].astype(np.float32)
+        if untrained:
+            rng = np.random.default_rng(2026)
+            self.actor_w1 = (rng.standard_normal(data["actor.w1"].shape) * 0.25).astype(np.float32)
+            self.actor_w2 = (rng.standard_normal(data["actor.w2"].shape) * 0.25).astype(np.float32)
+        else:
+            self.actor_w1 = data["actor.w1"].astype(np.float32)
+            self.actor_w2 = data["actor.w2"].astype(np.float32)
 
         # Build authentic MaleCNS 3D Glass Brain anatomical atlas
         self.atlas = build_brain_atlas(self.spec)
@@ -345,6 +366,7 @@ class ConnectomeBrainEngine:
         arena_w: float = WIDTH,
         arena_h: float = HEIGHT,
         playstyle: PlayStyle = "showoff",
+        auto_deathbomb: bool = False,
     ) -> BrainDecision:
         t0 = time.perf_counter()
         sx = WIDTH / max(1.0, arena_w)
@@ -392,13 +414,28 @@ class ConnectomeBrainEngine:
 
         # Playstyle neuromodulation (strictly modulates top connectome candidate logits without reflex override!)
         c6 = tel["sector_clearance"]
-        if playstyle == "showoff" and not self.silenced:
+        if playstyle == "showoff" and not self.silenced and not self.untrained:
             # Prefer silky Focus micro-cuts when nearby bullets are close yet safe!
             if 5.5 < tel["min_dist"] < 26.0:
                 logits[9:17] += 0.35 * (c6[9:17] > 0.35).astype(np.float32)
-        elif playstyle == "clutch_rescue" and not self.silenced:
+        elif playstyle == "clutch_rescue" and not self.silenced and not self.untrained:
             # In emergency clutch rescue, softly boost high-clearance connectome logits
             logits = logits + 0.45 * c6
+        elif playstyle == "aggro_elbow" and not self.silenced and not self.untrained:
+            # Aggressive "Elbow-Strike Boss" mode (inspired by Bilibili Boli Yingmeng!)
+            dx_sign = 1.0 if (bx - px) > 12.0 else (-1.0 if (bx - px) < -12.0 else 0.0)
+            want_up = 1.0 if (py - by) > 145.0 else 0.0
+            safe_mask = (c6 > 0.42).astype(np.float32)
+            align_bonus = (DIRS[:, 0] * dx_sign * 0.45 + (-DIRS[:, 1]) * want_up * 0.42) * safe_mask
+            logits = logits + align_bonus
+
+        # Auto-Deathbomb Guard: triggers X-key Bomb on unavoidable lethal frames (<4.9px & no safe escape)!
+        trigger_bomb = bool(
+            auto_deathbomb
+            and not self.untrained
+            and tel["min_dist"] < 4.9
+            and float(np.max(c6)) < 0.17
+        )
 
         act = int(np.argmax(logits))
         mx, my = float(DIRS[act, 0]), float(DIRS[act, 1])
@@ -433,6 +470,7 @@ class ConnectomeBrainEngine:
             move_y=my,
             focus=focus,
             shoot=True,
+            bomb=trigger_bomb,
             lplc2_peak=round(lplc2_peak, 3),
             dn_energy=round(float(np.linalg.norm(dn_norm)), 3),
             min_bullet_dist=round(tel["min_dist"], 2),

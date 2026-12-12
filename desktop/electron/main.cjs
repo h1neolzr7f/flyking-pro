@@ -30,7 +30,7 @@ let backendProc = null;
 let isQuitting = false;
 let currentPlaystyleIdx = 0;
 let hotkeyWarnings = [];
-const PLAYSTYLES = ["showoff", "zen_lnn", "clutch_rescue"];
+const PLAYSTYLES = ["showoff", "aggro_elbow", "zen_lnn", "clutch_rescue"];
 
 function findFreePort(preferred = 8765) {
   return new Promise((resolve) => {

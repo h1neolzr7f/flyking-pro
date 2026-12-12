@@ -32,7 +32,7 @@ export const FlyPetWidget: React.FC<Props> = ({
   onInteract,
 }) => {
   const [reactAnim, setReactAnim] = useState<"none" | "happy" | "poke">("none");
-  const skin = FLY_SKINS[telemetry?.skin_id ?? "cyber_cyan"] ?? FLY_SKINS.cyber_cyan;
+  const skin = FLY_SKINS[telemetry?.skin_id ?? "boli_yingmeng"] ?? FLY_SKINS.boli_yingmeng;
   const wingPhase = telemetry?.fly.wing_phase ?? 0;
   const vx = telemetry?.fly.vx ?? 0;
   const tiltDeg = Math.max(-10, Math.min(10, vx * 11));

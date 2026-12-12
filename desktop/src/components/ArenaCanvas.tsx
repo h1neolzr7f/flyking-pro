@@ -36,10 +36,12 @@ const BULLET_PALETTE = [
 ];
 
 const SKIN_FILTER: Record<string, string> = {
-  cyber_cyan: "none",
+  boli_yingmeng: "hue-rotate(155deg) saturate(1.55) brightness(1.06)",
+  thunder_fly: "saturate(1.35) brightness(1.08)",
+  super_fly: "hue-rotate(195deg) saturate(1.5) brightness(1.08)",
   gold_emperor: "hue-rotate(-135deg) saturate(1.45) brightness(1.12)",
-  scarlet_remilia: "hue-rotate(155deg) saturate(1.55) brightness(1.06)",
-  neon_mecha: "hue-rotate(85deg) saturate(1.4) brightness(1.08)",
+  cyber_esports: "hue-rotate(85deg) saturate(1.4) brightness(1.08)",
+  wild_drosophila: "none",
 };
 
 function drawMagicCircle(
@@ -94,6 +96,7 @@ function drawMagicCircle(
 export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [hexPov, setHexPov] = useState(false);
+  const [predictHalo, setPredictHalo] = useState(true);
   const assetsRef = useRef<{
     bgShrine: HTMLImageElement;
     bgPhantasm: HTMLImageElement;
@@ -140,7 +143,7 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
     const h = canvas.height;
     const sx = w / (telemetry.stage.arena_w || 460);
     const sy = h / (telemetry.stage.arena_h || 580);
-    const skin = FLY_SKINS[telemetry.skin_id] ?? FLY_SKINS.cyber_cyan;
+    const skin = FLY_SKINS[telemetry.skin_id] ?? FLY_SKINS.boli_yingmeng;
     const isPhantasm = (telemetry.stage.index ?? 1) >= 5;
     const assets = assetsRef.current;
 
@@ -469,6 +472,42 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
     particlesRef.current = alive.slice(-140);
     ctx.restore();
 
+    // Optional 16-Direction Connectome Safety Sector & Next-Frame Predicted Trajectory Halo!
+    if (predictHalo && telemetry.neuro.sector_clearance?.length >= 9) {
+      ctx.save();
+      const sc = telemetry.neuro.sector_clearance;
+      for (let k = 1; k <= 8; k++) {
+        const ang = -Math.PI / 2 + (k - 1) * (Math.PI / 4);
+        const cl = Math.max(0.12, Math.min(1.0, sc[k] ?? 0.5));
+        const len = 18 + cl * 26;
+        ctx.strokeStyle =
+          cl > 0.62 ? "rgba(52, 211, 153, 0.55)" : cl > 0.32 ? "rgba(250, 204, 21, 0.52)" : "rgba(244, 63, 94, 0.65)";
+        ctx.lineWidth = cl > 0.62 ? 2.2 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + Math.cos(ang) * 12, py + Math.sin(ang) * 12);
+        ctx.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len);
+        ctx.stroke();
+      }
+      // Next-frame predicted move vector arrow!
+      const pvx = telemetry.fly.vx ?? 0;
+      const pvy = telemetry.fly.vy ?? 0;
+      if (Math.hypot(pvx, pvy) > 0.15) {
+        const tx = px + pvx * 28;
+        const ty = py + pvy * 28;
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // 8. Clutch Rescue Overdrive Border Glow
     if (telemetry.rescue_active) {
       ctx.save();
@@ -525,7 +564,7 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
     }
 
     ctx.restore();
-  }, [telemetry, hexPov]);
+  }, [telemetry, hexPov, predictHalo]);
 
   const isPhantasm = (telemetry?.stage.index ?? 1) >= 5;
 
@@ -543,6 +582,16 @@ export const ArenaCanvas: React.FC<Props> = ({ telemetry }) => {
             <span className="text-[11px] font-bold text-cyan-100">{telemetry.stage.name}</span>
           </div>
           <div className="flex items-center gap-1.5 pointer-events-auto">
+            <button
+              onClick={() => setPredictHalo(!predictHalo)}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-sm transition ${
+                predictHalo
+                  ? "bg-emerald-500/75 border-emerald-300 text-slate-950"
+                  : "bg-slate-950/85 border-slate-700 text-slate-300 hover:border-emerald-400"
+              }`}
+            >
+              🧭 预测光环
+            </button>
             <button
               onClick={() => setHexPov(!hexPov)}
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-sm transition ${

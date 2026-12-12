@@ -78,6 +78,7 @@ export const RealGameMonitor: React.FC<Props> = ({
   const [dragBox, setDragBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [showKeyEditor, setShowKeyEditor] = useState(false);
   const [flyEyePov, setFlyEyePov] = useState(false);
+  const [predictHalo, setPredictHalo] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -189,6 +190,22 @@ export const RealGameMonitor: React.FC<Props> = ({
       ctx.stroke();
       ctx.fillStyle = "#34d399";
       ctx.fillText("主角", px - 12, py + 26);
+
+      if (predictHalo && telemetry.neuro.sector_clearance?.length >= 9) {
+        const sc = telemetry.neuro.sector_clearance;
+        for (let k = 1; k <= 8; k++) {
+          const ang = -Math.PI / 2 + (k - 1) * (Math.PI / 4);
+          const cl = Math.max(0.12, Math.min(1.0, sc[k] ?? 0.5));
+          const len = 18 + cl * 26;
+          ctx.strokeStyle =
+            cl > 0.62 ? "rgba(52, 211, 153, 0.7)" : cl > 0.32 ? "rgba(250, 204, 21, 0.65)" : "rgba(244, 63, 94, 0.75)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(px + Math.cos(ang) * 14, py + Math.sin(ang) * 14);
+          ctx.lineTo(px + Math.cos(ang) * len, py + Math.sin(ang) * len);
+          ctx.stroke();
+        }
+      }
     }
 
     // Optional Hexagonal Ommatidia Compound-Eye POV overlay on player's REAL game!
@@ -237,7 +254,7 @@ export const RealGameMonitor: React.FC<Props> = ({
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.setLineDash([]);
     }
-  }, [telemetry, dragBox, flyEyePov]);
+  }, [telemetry, dragBox, flyEyePov, predictHalo]);
 
   const handleAttachWindow = async (win: DetectedWindow, startAuto: boolean) => {
     const prof = win.matched_profile;
@@ -542,6 +559,17 @@ export const RealGameMonitor: React.FC<Props> = ({
                 <RotateCcw className="w-3 h-3" /> 重置锁色
               </button>
             )}
+            <button
+              onClick={() => setPredictHalo((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                predictHalo
+                  ? "bg-emerald-500/25 text-emerald-100 border-emerald-400"
+                  : "bg-slate-900 border-slate-700 text-slate-200 hover:border-emerald-400/50"
+              }`}
+              title="在主角周围叠加 8 方向安全通道与下一帧预测落点"
+            >
+              🧭 预测光环
+            </button>
             <button
               onClick={() => setFlyEyePov((v) => !v)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border transition ${

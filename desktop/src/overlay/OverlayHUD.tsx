@@ -51,6 +51,7 @@ function defaultLayout(): HudLayout {
 
 const STYLE_LABELS: Record<PlayStyle, string> = {
   showoff: "👑 装逼擦弹",
+  aggro_elbow: "💥 狂暴肘击",
   zen_lnn: "🧘 零伤禅意",
   clutch_rescue: "🔥 丝血救场",
 };

@@ -300,6 +300,13 @@ export interface DesktopFlyRig {
   proboscis: THREE.Mesh;
   sunglasses: THREE.Group;
   banana: THREE.Group;
+  // Iconic 3D Cosplay Wearable Accessories!
+  mikoBow: THREE.Group;
+  yinyangOrbs: THREE.Group;
+  superCape: THREE.Group;
+  thunderPods: THREE.Group;
+  royalCrown: THREE.Group;
+  esportsHeadset: THREE.Group;
   eyeMat: THREE.MeshPhongMaterial;
   thoraxMat: THREE.MeshPhongMaterial;
   headMat: THREE.MeshPhongMaterial;
@@ -422,6 +429,183 @@ export function buildDesktopFlyModel(castShadows = true): DesktopFlyRig {
   banana.visible = false;
   root.add(banana);
 
+  // =========================================================================
+  // 5 Iconic 3D Cosplay Accessories (博丽蝇梦 / 超蝇 / 雷霆战蝇 / 黄金皇 / 电竞战蝇)
+  // =========================================================================
+
+  // 1. 🎀 博丽蝇梦 (Boli Yingmeng): Giant Iconic Red-White Miko Ribbon Bow + Floating Yin-Yang Orbs!
+  const mikoBow = new THREE.Group();
+  const redRibbonMat = new THREE.MeshPhongMaterial({
+    color: 0xdc2626,
+    emissive: new THREE.Color(0x3a0606),
+    specular: new THREE.Color(0.6, 0.3, 0.3),
+    shininess: 45,
+    side: THREE.DoubleSide,
+  });
+  const whiteTrimMat = new THREE.MeshPhongMaterial({
+    color: 0xf8fafc,
+    emissive: new THREE.Color(0x181c24),
+    shininess: 50,
+    side: THREE.DoubleSide,
+  });
+  const bowLoopShape = new THREE.Shape();
+  bowLoopShape.moveTo(0, 0);
+  bowLoopShape.bezierCurveTo(3.2, 2.4, 7.6, 3.0, 8.2, 0.4);
+  bowLoopShape.bezierCurveTo(7.8, -2.6, 3.2, -2.2, 0, 0);
+  const bowLoopGeo = new THREE.ExtrudeGeometry(bowLoopShape, { depth: 0.45, bevelEnabled: true, bevelSize: 0.14, bevelThickness: 0.12 });
+  for (const side of [-1, 1]) {
+    const loop = new THREE.Mesh(bowLoopGeo, redRibbonMat);
+    loop.scale.set(side, 1, 1);
+    loop.position.set(0, 7.4, 9.6);
+    loop.rotation.set(0.38, side * -0.18, side * 0.24);
+    mikoBow.add(loop);
+
+    // Crisp white lace trim stripe on outer edge
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.4, 0.62), whiteTrimMat);
+    trim.position.set(side * 6.8, 7.8, 9.8);
+    trim.rotation.set(0.35, 0, side * 0.25);
+    mikoBow.add(trim);
+
+    // Flowing bow tail ribbon
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(2.1, 5.8, 0.32), redRibbonMat);
+    tail.position.set(side * 3.1, 3.6, 9.8);
+    tail.rotation.set(0.18, 0, side * -0.42);
+    mikoBow.add(tail);
+  }
+  const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(1.65, 16, 12), redRibbonMat);
+  bowKnot.scale.set(1.15, 0.9, 0.85);
+  bowKnot.position.set(0, 7.5, 9.9);
+  mikoBow.add(bowKnot);
+  mikoBow.visible = false;
+  root.add(mikoBow);
+
+  // Floating Yin-Yang Orbs for 博丽蝇梦
+  const yinyangOrbs = new THREE.Group();
+  for (const side of [-1, 1]) {
+    const orb = new THREE.Group();
+    const whiteHalf = new THREE.Mesh(
+      new THREE.SphereGeometry(1.35, 14, 12),
+      new THREE.MeshPhongMaterial({ color: 0xffffff, emissive: new THREE.Color(0x331111), shininess: 90 }),
+    );
+    const redRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.22, 8, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e }),
+    );
+    orb.add(whiteHalf);
+    orb.add(redRing);
+    orb.position.set(side * 10.5, 2.0, 9.2);
+    yinyangOrbs.add(orb);
+  }
+  yinyangOrbs.visible = false;
+  root.add(yinyangOrbs);
+
+  // 2. 🦸 超蝇 (Super Fly): Flowing 3D Crimson Hero Cape + Golden 'S' Chest Emblem!
+  const superCape = new THREE.Group();
+  const capeShape = new THREE.Shape();
+  capeShape.moveTo(-3.4, 0);
+  capeShape.lineTo(3.4, 0);
+  capeShape.quadraticCurveTo(6.6, -9.0, 5.8, -16.8);
+  capeShape.quadraticCurveTo(0, -14.8, -5.8, -16.8);
+  capeShape.quadraticCurveTo(-6.6, -9.0, -3.4, 0);
+  const capeGeo = new THREE.ExtrudeGeometry(capeShape, { depth: 0.24, bevelEnabled: false });
+  const capeMat = new THREE.MeshPhongMaterial({
+    color: 0xe11d48,
+    emissive: new THREE.Color(0x3b0512),
+    specular: new THREE.Color(0.8, 0.3, 0.3),
+    shininess: 60,
+    side: THREE.DoubleSide,
+  });
+  const capeMesh = new THREE.Mesh(capeGeo, capeMat);
+  capeMesh.position.set(0, 6.2, 10.6);
+  capeMesh.rotation.set(0.16, 0, 0);
+  superCape.add(capeMesh);
+  // Golden diamond 'S' Hero Emblem on dorsal thorax
+  const crest = new THREE.Mesh(
+    new THREE.OctahedronGeometry(2.1, 0),
+    new THREE.MeshPhongMaterial({ color: 0xfacc15, emissive: new THREE.Color(0x664400), shininess: 110 }),
+  );
+  crest.scale.set(1.1, 1.3, 0.35);
+  crest.position.set(0, 4.2, 10.4);
+  superCape.add(crest);
+  superCape.visible = false;
+  root.add(superCape);
+
+  // 3. ⚡ 雷霆战蝇 (Thunder Fighter Fly): Twin Wing-Jet Plasma Thrusters + Blue Fighter Visor!
+  const thunderPods = new THREE.Group();
+  const jetMetal = new THREE.MeshPhongMaterial({ color: 0x38bdf8, specular: new THREE.Color(1, 1, 1), shininess: 120 });
+  const plasmaGlow = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+  for (const side of [-1, 1]) {
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.25, 7.2, 14), jetMetal);
+    pod.position.set(side * 6.2, 0.8, 8.8);
+    thunderPods.add(pod);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.2, 0.28), jetMetal);
+    fin.position.set(side * 8.4, 0.5, 8.8);
+    fin.rotation.set(0, 0, side * -0.35);
+    thunderPods.add(fin);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(1.05, 5.2, 12), plasmaGlow);
+    flame.position.set(side * 6.2, -5.2, 8.8);
+    flame.rotation.set(Math.PI, 0, 0);
+    thunderPods.add(flame);
+  }
+  const visor = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 1.2, 1.8),
+    new THREE.MeshPhongMaterial({ color: 0x06b6d4, emissive: new THREE.Color(0x0891b2), transparent: true, opacity: 0.78 }),
+  );
+  visor.position.set(0, 11.1, 7.1);
+  thunderPods.add(visor);
+  thunderPods.visible = false;
+  root.add(thunderPods);
+
+  // 4. 👑 黄金弹幕皇 (Gold Emperor): 3D 5-Point Golden Crown with Ruby Gem!
+  const royalCrown = new THREE.Group();
+  const goldMat = new THREE.MeshPhongMaterial({
+    color: 0xfacc15,
+    emissive: new THREE.Color(0x553b00),
+    specular: new THREE.Color(1, 1, 0.7),
+    shininess: 120,
+  });
+  const crownBand = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.0, 1.2, 16, 1, true), goldMat);
+  crownBand.rotation.x = Math.PI / 2;
+  crownBand.position.set(0, 9.2, 9.2);
+  royalCrown.add(crownBand);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.8, 8), goldMat);
+    spike.rotation.x = Math.PI / 2;
+    spike.position.set(Math.cos(a) * 1.9, 9.2 + Math.sin(a) * 1.6, 10.4);
+    royalCrown.add(spike);
+  }
+  const gem = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+  gem.position.set(0, 10.8, 9.6);
+  royalCrown.add(gem);
+  royalCrown.visible = false;
+  root.add(royalCrown);
+
+  // 5. 🎧 电竞战蝇 (Cyber Esports): Glowing RGB Gaming Headset + Boom Mic!
+  const esportsHeadset = new THREE.Group();
+  const bandMat = new THREE.MeshPhongMaterial({ color: 0x0f172a, shininess: 90 });
+  const rgbMat = new THREE.MeshBasicMaterial({ color: 0xd946ef });
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.35, 10, 24, Math.PI), bandMat);
+  arc.position.set(0, 8.8, 7.6);
+  arc.rotation.set(Math.PI / 2, 0, 0);
+  esportsHeadset.add(arc);
+  for (const side of [-1, 1]) {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 1.0, 16), bandMat);
+    cup.rotation.z = Math.PI / 2;
+    cup.position.set(side * 3.3, 8.8, 6.8);
+    esportsHeadset.add(cup);
+    const led = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.2, 8, 18), rgbMat);
+    led.rotation.y = Math.PI / 2;
+    led.position.set(side * 3.85, 8.8, 6.8);
+    esportsHeadset.add(led);
+  }
+  const mic = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.2, 8), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+  mic.position.set(2.4, 11.4, 5.6);
+  mic.rotation.set(0.4, 0, 0.5);
+  esportsHeadset.add(mic);
+  esportsHeadset.visible = false;
+  root.add(esportsHeadset);
+
   // Six 3-segment legs (exact desktop-fly attachment points & proportions)
   const legs: Leg[] = [];
   const z = 4.5;
@@ -493,6 +677,12 @@ export function buildDesktopFlyModel(castShadows = true): DesktopFlyRig {
     proboscis,
     sunglasses,
     banana,
+    mikoBow,
+    yinyangOrbs,
+    superCape,
+    thunderPods,
+    royalCrown,
+    esportsHeadset,
     eyeMat,
     thoraxMat,
     headMat,
@@ -502,10 +692,56 @@ export function buildDesktopFlyModel(castShadows = true): DesktopFlyRig {
   };
 }
 
-/** Real-time 0.05ms PBR skin material swap across all 4 FlyKing Pro skins! */
+/** Real-time 0.05ms 3D PBR Material + Wearable Accessory Swap across ALL 6 FlyKing Pro Skins! */
 export function applyFlySkin(rig: DesktopFlyRig, skinId?: string): void {
-  const id = skinId || "cyber_cyan";
-  if (id === "gold_emperor" || id === "golden_emperor") {
+  const id = skinId || "boli_yingmeng";
+  // Hide all accessories first
+  rig.mikoBow.visible = false;
+  rig.yinyangOrbs.visible = false;
+  rig.superCape.visible = false;
+  rig.thunderPods.visible = false;
+  rig.royalCrown.visible = false;
+  rig.esportsHeadset.visible = false;
+
+  if (id === "boli_yingmeng" || id === "scarlet_remilia") {
+    // 🎀 博丽蝇梦 / 傅丽蝇梦: Authentic furry Drosophila + Giant Red-White Miko Bow + Yin-Yang Orbs!
+    rig.thoraxMat.color.setRGB(0.56, 0.42, 0.24, THREE.SRGBColorSpace);
+    rig.thoraxMat.emissive.setHex(0x160505);
+    rig.headMat.color.setRGB(0.62, 0.5, 0.35, THREE.SRGBColorSpace);
+    rig.abdMat.color.setHex(0xfff5f5);
+    rig.eyeMat.color.setRGB(0.84, 0.08, 0.1, THREE.SRGBColorSpace);
+    rig.wingMats.forEach((m) => {
+      m.color.setHex(0xffe4e6);
+      m.emissive.setHex(0x1c0609);
+    });
+    rig.mikoBow.visible = true;
+    rig.yinyangOrbs.visible = true;
+  } else if (id === "thunder_fly") {
+    // ⚡ 雷霆战蝇: Sleek cobalt fighter armor + twin glowing plasma jet pods + cyan visor!
+    rig.thoraxMat.color.setHex(0x1d4ed8);
+    rig.thoraxMat.emissive.setHex(0x0a2550);
+    rig.headMat.color.setHex(0x3b82f6);
+    rig.abdMat.color.setHex(0xbae6fd);
+    rig.eyeMat.color.setHex(0x22d3ee);
+    rig.wingMats.forEach((m) => {
+      m.color.setHex(0x67e8f9);
+      m.emissive.setHex(0x0e3b4e);
+    });
+    rig.thunderPods.visible = true;
+  } else if (id === "super_fly") {
+    // 🦸 超蝇: Royal superhero blue thorax + flowing crimson 3D cape + golden 'S' crest + laser eyes!
+    rig.thoraxMat.color.setHex(0x2563eb);
+    rig.thoraxMat.emissive.setHex(0x0d1f52);
+    rig.headMat.color.setHex(0x3b82f6);
+    rig.abdMat.color.setHex(0xfde68a);
+    rig.eyeMat.color.setHex(0xff1e42);
+    rig.wingMats.forEach((m) => {
+      m.color.setHex(0xe0f2fe);
+      m.emissive.setHex(0x0a2140);
+    });
+    rig.superCape.visible = true;
+  } else if (id === "gold_emperor") {
+    // 👑 黄金弹幕皇: Gleaming 24K gold + 5-point royal crown!
     rig.thoraxMat.color.setHex(0xd99b26);
     rig.thoraxMat.emissive.setHex(0x2e1e00);
     rig.headMat.color.setHex(0xf4c44e);
@@ -515,19 +751,11 @@ export function applyFlySkin(rig: DesktopFlyRig, skinId?: string): void {
       m.color.setHex(0xfef08a);
       m.emissive.setHex(0x3a2b00);
     });
-  } else if (id === "scarlet_remilia" || id === "scarlet_maid") {
-    rig.thoraxMat.color.setHex(0x7c1d32);
-    rig.thoraxMat.emissive.setHex(0x20040c);
-    rig.headMat.color.setHex(0xa82e46);
-    rig.abdMat.color.setHex(0xffc2d1);
-    rig.eyeMat.color.setHex(0xff1e42);
-    rig.wingMats.forEach((m) => {
-      m.color.setHex(0xfda4af);
-      m.emissive.setHex(0x2c0713);
-    });
-  } else if (id === "neon_mecha" || id === "mecha_neon") {
+    rig.royalCrown.visible = true;
+  } else if (id === "cyber_esports" || id === "neon_mecha") {
+    // 🎧 电竞战蝇: Carbon titanium thorax + RGB gaming headset!
     rig.thoraxMat.color.setHex(0x1e293b);
-    rig.thoraxMat.emissive.setHex(0x091a2e);
+    rig.thoraxMat.emissive.setHex(0x0f172a);
     rig.headMat.color.setHex(0x334155);
     rig.abdMat.color.setHex(0xd8b4fe);
     rig.eyeMat.color.setHex(0x34d399);
@@ -535,8 +763,9 @@ export function applyFlySkin(rig: DesktopFlyRig, skinId?: string): void {
       m.color.setHex(0xc084fc);
       m.emissive.setHex(0x1e0b38);
     });
+    rig.esportsHeadset.visible = true;
   } else {
-    // Default authentic wild Drosophila melanogaster (desktop-fly original palette!)
+    // 🪰 野生原版真蝇 (wild_drosophila / cyber_cyan): Authentic desktop-fly wild Drosophila!
     rig.thoraxMat.color.setRGB(0.5, 0.38, 0.22, THREE.SRGBColorSpace);
     rig.thoraxMat.emissive.setHex(0x000000);
     rig.headMat.color.setRGB(0.575, 0.473, 0.337, THREE.SRGBColorSpace);
@@ -584,9 +813,23 @@ export class DesktopFlyAnimator {
     const targetPitch = isFlying ? 0.16 + Math.sin(this.time * 14) * 0.06 : isFeeding ? -0.14 : 0;
     this.rig.root.rotation.x += (targetPitch - this.rig.root.rotation.x) * lag(10, dt);
 
-    // Sunglasses & Banana & Proboscis
-    this.rig.sunglasses.visible = sunglassesOn;
+    // Sunglasses & Banana & Proboscis & Dynamic Cosplay Accessory Animation!
+    this.rig.sunglasses.visible = sunglassesOn && !this.rig.thunderPods.visible;
     this.rig.banana.visible = isFeeding;
+    if (this.rig.superCape.visible) {
+      // Flowing crimson hero cape billows faster when flying!
+      this.rig.superCape.rotation.x = (isFlying ? 0.22 : 0.04) + Math.sin(this.time * (isFlying ? 20 : 6)) * (isFlying ? 0.16 : 0.05);
+    }
+    if (this.rig.yinyangOrbs.visible) {
+      // Floating Yin-Yang orbs gently bob and rotate behind the Miko bow!
+      this.rig.yinyangOrbs.position.z = Math.sin(this.time * 4.2) * 0.9;
+      this.rig.yinyangOrbs.children.forEach((o, i) => {
+        o.rotation.z = this.time * (i === 0 ? 2.5 : -2.5);
+      });
+    }
+    if (this.rig.mikoBow.visible) {
+      this.rig.mikoBow.rotation.z = Math.sin(this.time * (isFlying ? 18 : 4)) * 0.04;
+    }
     if (isFeeding) {
       const lick = Math.sin(this.time * 14);
       this.rig.proboscis.position.set(0, 12.1 + lick * 0.9, 3.8 - lick * 0.4);
