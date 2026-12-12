@@ -42,6 +42,7 @@ export interface TelemetryPacket {
   type: "telemetry";
   frame: number;
   autopilot: boolean;
+  stop_latched?: boolean;
   auto_rescue_guard?: boolean;
   auto_deathbomb?: boolean;
   deathbomb_count?: number;
@@ -117,6 +118,7 @@ export interface TelemetryPacket {
 
 export interface StatusPayload {
   autopilot: boolean;
+  stop_latched?: boolean;
   auto_rescue_guard: boolean;
   auto_deathbomb?: boolean;
   deathbomb_count?: number;

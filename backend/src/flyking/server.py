@@ -178,7 +178,12 @@ class FlyKingRuntime:
 
         self.playstyle: PlayStyle = "showoff"
         self.autopilot: bool = False
-        self.auto_rescue_guard: bool = True  # Automatic anti-death guardian during manual play!
+        self.auto_rescue_guard = False
+        self.stop_latched = False
+        self.stop_epoch = 0
+        self._telemetry_task: asyncio.Task | None = None
+        self._timings = deque(maxlen=1800)
+        self._skipped_packets = 0
         self.auto_deathbomb: bool = True     # Auto 1-frame Deathbomb (X-key) on unavoidable lethal frames!
         self.deathbomb_count: int = 0
         self.rescue_active: bool = False
@@ -272,12 +277,13 @@ class FlyKingRuntime:
             self.emotion.reset_stats()
             self.trail.clear()
             self.last_perception = self.adapter.reset(90009)
-            self.autopilot = adapter_id == BuiltinArenaAdapter.plugin_id
+            self.autopilot = adapter_id == BuiltinArenaAdapter.plugin_id and not self.stop_latched
             self.rescue_active = False
             return self.status_dict()
 
     async def attach_real_game(self, req: AttachGameReq) -> dict[str, Any]:
         """One-click attach FlyKing Pro to a detected real PC/Steam/Browser game window."""
+        epoch = self.stop_epoch
         prof = next((p for p in GAME_PROFILES if p.profile_id == req.profile_id), None)
         vision_mode = req.vision_mode or (prof.vision_mode if prof else "touhou_danmaku")
         key_scheme = req.key_scheme or (prof.key_scheme if prof else "touhou")
@@ -302,10 +308,12 @@ class FlyKingRuntime:
                 "send_inputs": req.send_inputs,
             },
         )
-        if req.start_autopilot and req.hwnd:
+        if req.start_autopilot and req.hwnd and not self.stop_latched:
             # Focus target game window off-loop so keys actually reach the game!
+            attached = self.adapter
             await asyncio.to_thread(focus_window, req.hwnd)
-            await self.set_autopilot(True, rescue_mode=False)
+            if epoch == self.stop_epoch and self.adapter is attached:
+                await self.set_autopilot(True, rescue_mode=False)
         return self.status_dict()
 
     async def set_autopilot(self, enabled: bool | None, rescue_mode: bool = False) -> dict[str, Any]:
@@ -319,6 +327,12 @@ class FlyKingRuntime:
                 )
 
             was = self.autopilot
+            if enabled is False:
+                self.stop_epoch += 1
+                self.stop_latched = True
+                self.auto_rescue_guard = False
+            elif target:
+                self.stop_latched = False
             self.autopilot = target
             self.rescue_active = bool(target and rescue_mode)
             self.rescue_timer_frames = 300 if self.rescue_active else 0  # 5s heroic rescue
@@ -381,13 +395,14 @@ class FlyKingRuntime:
                     "left": self.adapter.cal.win_left, "top": self.adapter.cal.win_top,
                     "width": self.adapter.cal.win_width, "height": self.adapter.cal.win_height,
                 },
-                "capture_live": self.adapter._capture_available,
+                "capture_live": self.adapter.last_rgb is not None,
                 "focus_guard_reason": self.adapter.focus_guard_reason,
                 "menu_paused": self.adapter.menu_paused,
                 "locked_player_rgb": self.adapter.cal.locked_player_rgb,
             }
         return {
             "autopilot": self.autopilot,
+            "stop_latched": self.stop_latched,
             "auto_rescue_guard": self.auto_rescue_guard,
             "auto_deathbomb": self.auto_deathbomb,
             "deathbomb_count": self.deathbomb_count,
@@ -443,7 +458,8 @@ class FlyKingRuntime:
         """Advance one 60Hz frame with ZERO network/subprocess blocking."""
         async with self._state_lock:
             self._frame_seq += 1
-            p = self.last_perception
+            desktop = self.adapter if isinstance(self.adapter, DesktopVisionAdapter) else None
+            p = desktop.observe() if desktop else self.last_perception
             dec = self.brain.step(
                 p.px, p.py, p.bx, p.by, p.bullets,
                 arena_w=p.arena_w, arena_h=p.arena_h,
@@ -455,10 +471,15 @@ class FlyKingRuntime:
             is_desktop = isinstance(self.adapter, DesktopVisionAdapter)
             can_auto_rescue = (
                 self.auto_rescue_guard
+                and not self.stop_latched
                 and not self.autopilot
                 and dec.danger_level > 0.78
                 and dec.min_bullet_dist < 14.0
-                and ((not is_desktop) or (bool(self.adapter.cal.hwnd) and bool(p.extra.get("focus_safe", False))))
+                and (desktop is None or (
+                    bool(desktop.cal.hwnd) and p.extra.get("focus_safe", False)
+                    and p.extra.get("capture_live", False) and not desktop.menu_paused
+                    and desktop.tracker.lost_player_frames < 3
+                ))
             )
             auto_rescued_now = False
             if can_auto_rescue:
@@ -476,7 +497,11 @@ class FlyKingRuntime:
                 act = self.manual_action
                 manual_override = True
 
-            nxt = self.adapter.step(act, manual_override=manual_override)
+            if desktop:
+                desktop.dispatch(p, act, manual_override)
+                nxt = p
+            else:
+                nxt = self.adapter.step(act, manual_override=manual_override)
             self.last_perception = nxt
             self.trail.append((nxt.px, nxt.py, act.focus))
 
@@ -627,7 +652,8 @@ class FlyKingRuntime:
                 "type": "telemetry",
                 "frame": self._frame_seq,
                 "autopilot": self.autopilot,
-                "auto_rescue_guard": self.auto_rescue_guard,
+            "stop_latched": self.stop_latched,
+            "auto_rescue_guard": self.auto_rescue_guard,
                 "auto_deathbomb": self.auto_deathbomb,
                 "deathbomb_count": self.deathbomb_count,
                 "rescue_active": self.rescue_active,
@@ -693,14 +719,40 @@ class FlyKingRuntime:
     async def loop(self) -> None:
         self._running = True
         target_dt = 1.0 / 60.0
-        while self._running:
-            t0 = time.perf_counter()
-            if not self.paused:
-                pkt = await self.step_once()
-                if self._frame_seq % 2 == 0 or pkt["new_messages"] or pkt["new_clip"] or pkt["boss_defeated"]:
-                    await self._broadcast(pkt)
-            dt = time.perf_counter() - t0
-            await asyncio.sleep(max(0.001, target_dt - dt))
+        try:
+            while self._running:
+                t0 = time.perf_counter()
+                if not self.paused:
+                    pkt = await self.step_once()
+                    if self._frame_seq % 2 == 0 or pkt["new_messages"] or pkt["new_clip"] or pkt["boss_defeated"]:
+                        if self._telemetry_task is None or self._telemetry_task.done():
+                            self._telemetry_task = asyncio.create_task(self._broadcast(pkt))
+                        else:
+                            self._skipped_packets += 1
+                else:
+                    self._release_keys_now()
+                dt = time.perf_counter() - t0
+                await asyncio.sleep(max(0.001, target_dt - dt))
+                if not self.paused:
+                    self._timings.append((dt * 1000, (time.perf_counter() - t0) * 1000))
+        finally:
+            self._running = False
+            self.autopilot = self.rescue_active = self.auto_rescue_guard = False
+            self._release_keys_now()
+            if self._telemetry_task:
+                self._telemetry_task.cancel()
+                self._telemetry_task = None
+
+    def performance(self) -> dict[str, Any]:
+        def stats(values: list[float]) -> dict[str, float]:
+            values.sort()
+            return {f"p{q}": round(values[math.ceil(len(values) * q / 100) - 1], 3)
+                    for q in (50, 95, 99)} if values else {}
+
+        return {"frames": len(self._timings), "skipped_packets": self._skipped_packets,
+                "work_ms": stats([a for a, _ in self._timings]),
+                "period_ms": stats([b for _, b in self._timings]),
+                "over_budget": sum(a > 1000 / 60 for a, _ in self._timings)}
 
     def start_background(self) -> None:
         if self._task is None or self._task.done():
@@ -867,6 +919,11 @@ async def get_live_vision_frame() -> Response:
     return Response(status_code=204)
 
 
+@app.get("/api/performance")
+async def performance() -> dict[str, Any]:
+    return runtime.performance()
+
+
 @app.post("/api/control/autopilot")
 async def ctrl_autopilot(req: AutopilotReq) -> dict[str, Any]:
     return await runtime.set_autopilot(req.enabled, rescue_mode=req.rescue_mode)
@@ -874,7 +931,10 @@ async def ctrl_autopilot(req: AutopilotReq) -> dict[str, Any]:
 
 @app.post("/api/control/auto_rescue")
 async def ctrl_auto_rescue(req: AutoRescueReq) -> dict[str, Any]:
-    runtime.auto_rescue_guard = req.enabled
+    async with runtime._state_lock:
+        runtime.auto_rescue_guard = req.enabled
+        if req.enabled:
+            runtime.stop_latched = False
     return runtime.status_dict()
 
 
@@ -937,6 +997,8 @@ async def get_brain_atlas() -> dict[str, Any]:
         "has_real_em_xyz": a["has_real_em_xyz"],
         "n_total": a["n_total"],
         "n_sampled": a["n_sampled"],
+        "sampled_node_ids": a["sampled_node_ids"],
+        "region_sizes": {k: len(v) for k, v in a["region_node_map"].items()},
         "gf_slots": a["gf_slots"],
         "nodes": a["nodes"],
         "node_labels": a.get("node_labels", []),
@@ -968,6 +1030,8 @@ async def stimulate_brain(req: BrainStimReq) -> dict[str, Any]:
         txt = "嗡……嗡~。"
     else:
         n_hit = runtime.brain.inject_stimulus(req.region, strength=req.strength, frames=18)
+        if not n_hit:
+            return {"ok": False, "region": req.region, "stimulated_neurons": 0}
         if req.region == "giant_fiber":
             runtime.gf_flinch_frames = 35
             txt = "嗡！？嗡嗡嗡！！！⚡"

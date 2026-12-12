@@ -20,6 +20,7 @@ import atexit
 import io
 import math
 import platform
+import time
 import weakref
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -527,7 +528,8 @@ class PureNumpyBulletTracker:
                     self.lost_player_frames = 0
                 else:
                     self.lost_player_frames += 1
-
+            else:
+                self.lost_player_frames += 1
         # 2. Boss localization
         if mode == "roguelike_swarm":
             self.bx, self.by = w * 0.5, h * 0.18
@@ -653,6 +655,7 @@ class DesktopVisionAdapter(GameAdapter):
         self._sct = None
         self._capture_available = False
         self._frame_count = 0
+        self._custom_roi = False
         self.last_rgb: np.ndarray | None = None
         self.last_jpeg: bytes | None = None
         self.focus_guard_reason: str = "no_window_attached"
@@ -697,7 +700,7 @@ class DesktopVisionAdapter(GameAdapter):
             import mss
 
             self._sct = mss.MSS()
-            _ = self._sct.grab({"left": max(0, self.cal.left), "top": max(0, self.cal.top), "width": 32, "height": 32})
+            _ = self._sct.grab({"left": self.cal.left, "top": self.cal.top, "width": 32, "height": 32})
             self._capture_available = True
         except Exception:
             self._sct = None
@@ -719,10 +722,21 @@ class DesktopVisionAdapter(GameAdapter):
         )
 
     def apply_window_bounds_update(self, bounds: dict[str, int]) -> None:
-        self.cal.win_left, self.cal.win_top = bounds["left"], bounds["top"]
-        self.cal.win_width, self.cal.win_height = bounds["width"], bounds["height"]
-        prof = next((p for p in GAME_PROFILES if p.profile_id == self.cal.profile_id), None)
-        roi = compute_crop_roi(bounds["left"], bounds["top"], bounds["width"], bounds["height"], prof)
+        c = self.cal
+        old = (c.win_left, c.win_top, c.win_width, c.win_height)
+        new = tuple(bounds[k] for k in ("left", "top", "width", "height"))
+        if old == new or min(new[2:]) <= 0:
+            return
+        if self._custom_roi:
+            sx, sy = new[2] / max(1, old[2]), new[3] / max(1, old[3])
+            roi = dict(left=new[0] + round((c.left - old[0]) * sx),
+                       top=new[1] + round((c.top - old[1]) * sy),
+                       width=max(64, round(c.width * sx)), height=max(64, round(c.height * sy)))
+        else:
+            prof = next((p for p in GAME_PROFILES if p.profile_id == c.profile_id), None)
+            roi = compute_crop_roi(*new, prof)
+        c.win_left, c.win_top, c.win_width, c.win_height = new
+        self.tracker.reset()
         self.cal.left, self.cal.top = roi["left"], roi["top"]
         self.cal.width, self.cal.height = roi["width"], roi["height"]
 
@@ -737,6 +751,7 @@ class DesktopVisionAdapter(GameAdapter):
         new_w -= new_w % 2
         new_h -= new_h % 2
         self.cal.left, self.cal.top, self.cal.width, self.cal.height = new_left, new_top, new_w, new_h
+        self._custom_roi = True
         self.tracker.reset()
         return {"left": new_left, "top": new_top, "width": new_w, "height": new_h}
 
@@ -744,9 +759,8 @@ class DesktopVisionAdapter(GameAdapter):
         if not self._capture_available or self._sct is None:
             return None
         try:
-            # Clamp to valid screen bounds so negative X11 window coords never crash mss!
-            left = max(0, self.cal.left)
-            top = max(0, self.cal.top)
+            # Virtual desktops can extend left of or above the primary display.
+            left, top = self.cal.left, self.cal.top
             w = max(64, self.cal.width)
             h = max(64, self.cal.height)
             shot = self._sct.grab({"left": left, "top": top, "width": w, "height": h})
@@ -779,20 +793,40 @@ class DesktopVisionAdapter(GameAdapter):
         self.tracker.clear_player_lock()
 
     def step(self, action: ControlAction, manual_override: bool = False) -> PerceptionFrame:
+        frame = self.observe()
+        self.dispatch(frame, action, manual_override)
+        return frame
+
+    def dispatch(self, frame: PerceptionFrame, action: ControlAction, manual_override: bool) -> None:
+        safe, reason = check_window_safety(self.cal.hwnd)
+        info = frame.extra
+        if not safe or not self.cal.hwnd:
+            reason = reason if not safe else "no_window_attached"
+        elif not info.get("capture_live"):
+            reason = "capture_failed"
+        elif time.monotonic() - info["capture_started"] > 0.100:
+            reason = "frame_expired"
+        elif self.tracker.lost_player_frames >= 3:
+            reason = "player_lost"
+        elif self.menu_paused:
+            reason = "menu_paused"
+        else:
+            reason = "ok"
+        self.focus_guard_reason = reason
+        info.update(focus_safe=safe, focus_guard_reason=reason, keys_held={})
+        if self.kb:
+            if manual_override or reason != "ok":
+                self.kb.release_all()
+            else:
+                info["keys_held"] = self.kb.apply(action, menu_paused=False)
+
+    def observe(self) -> PerceptionFrame:
         self._frame_count += 1
         if self._hit_cooldown > 0:
             self._hit_cooldown -= 1
 
-        # STRICT FOREGROUND FOCUS SAFETY GATE!
         safe_focus, reason = check_window_safety(self.cal.hwnd)
-        self.focus_guard_reason = reason
-        if manual_override or not safe_focus:
-            if self.kb:
-                self.kb.release_all()
-            keys_held: dict[str, bool] = {}
-        else:
-            keys_held = self.kb.apply(action, menu_paused=self.menu_paused) if self.kb else {}
-
+        started = time.monotonic()
         rgb = self._grab_rgb()
         graze_delta = 0
         hits_delta = 0
@@ -816,6 +850,10 @@ class DesktopVisionAdapter(GameAdapter):
                     graze_delta = min(3, moving_close - self._prev_close_count)
                 self._prev_close_count = moving_close
         else:
+            self.last_rgb = self.last_jpeg = None
+            self._prev_close_count = 0
+            if self.kb:
+                self.kb.release_all()
             px, py, bx, by = self.tracker.px, self.tracker.py, self.tracker.bx, self.tracker.by
             bullets = np.zeros((0, 5), dtype=np.float32)
 
@@ -826,8 +864,9 @@ class DesktopVisionAdapter(GameAdapter):
             stage_name=self.cal.window_title, stage_index=1, total_stages=1,
             frame_rgb=rgb,
             extra={
-                "capture_live": self._capture_available,
-                "keys_held": keys_held,
+                "capture_live": rgb is not None,
+                "capture_started": started,
+                "keys_held": {},
                 "focus_guard_reason": self.focus_guard_reason,
                 "focus_safe": safe_focus,
                 "menu_paused": self.menu_paused,

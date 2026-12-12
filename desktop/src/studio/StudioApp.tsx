@@ -124,7 +124,8 @@ export const StudioApp: React.FC<Props> = ({
 
   const lastSelf = [...messages].reverse().find((m) => m.is_self)?.text;
   const autopilot = telemetry?.autopilot ?? status?.autopilot ?? false;
-  const autoRescue = telemetry?.auto_rescue_guard ?? status?.auto_rescue_guard ?? true;
+  const autoRescue = telemetry?.auto_rescue_guard ?? status?.auto_rescue_guard ?? false;
+  const stopped = telemetry?.stop_latched ?? status?.stop_latched ?? false;
   const playstyle = telemetry?.playstyle ?? status?.playstyle ?? "showoff";
   const brainId = telemetry?.brain_id ?? status?.brain_id ?? "L2_slim2k_noMB";
   const skinId = telemetry?.skin_id ?? status?.skin_id ?? "boli_yingmeng";
@@ -364,7 +365,7 @@ export const StudioApp: React.FC<Props> = ({
               </button>
             </div>
 
-            {/* Automatic Anti-Death Guardian + Auto-Deathbomb X-Key Guard */}
+          {stopped && <div role="status" className="text-xs text-amber-300">已急停 · 按 F8 恢复接管，或手动开启自动护航</div>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800">
                 <div className="flex items-center gap-1.5 text-xs min-w-0">
