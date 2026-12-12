@@ -53,6 +53,10 @@ def test_current_frame_gates_and_recovery(monkeypatch):
     a.dispatch(frame, action, False)
     assert a.focus_guard_reason == "menu_paused"
     a.menu_paused = False
+    frame.extra["capture_focus"] = False
+    a.dispatch(frame, action, False)
+    assert a.focus_guard_reason == "focus_changed"
+    frame.extra["capture_focus"] = True
     a.kb.apply.assert_not_called()
     a.dispatch(frame, action, False)
     a.kb.apply.assert_called_once()
@@ -120,3 +124,13 @@ def test_watchdog_releases_without_event_loop():
     assert released.wait(2)
     with driver._input_lock:
         assert not driver._pressed and not driver._watching
+
+
+def test_performance_percentiles():
+    rt = FlyKingRuntime.__new__(FlyKingRuntime)
+    rt._timings = [(float(i), i + 2.) for i in range(1, 101)]
+    rt._skipped_packets = 3
+    report = rt.performance()
+    assert report["work_ms"] == {"p50": 50., "p95": 95., "p99": 99.}
+    assert report["period_ms"]["p95"] == 97.
+    assert report["over_budget"] == 84 and report["skipped_packets"] == 3

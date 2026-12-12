@@ -322,7 +322,7 @@ export const RealGameMonitor: React.FC<Props> = ({
   };
 
   const attached = status?.attached_game;
-  const captureLive = Boolean(telemetry?.capture_live || attached?.capture_live);
+  const captureLive = Boolean(telemetry?.capture_live ?? attached?.capture_live);
   const keys = telemetry?.keys_held ?? {};
   const lockedRgb = attached?.locked_player_rgb;
   const km = attached?.custom_keymap ?? { up: "up", down: "down", left: "left", right: "right", focus: "shift", shoot: "z" };

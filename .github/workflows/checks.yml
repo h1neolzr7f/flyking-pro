@@ -22,7 +22,7 @@ jobs:
         env:
           PYTHONPATH: backend/src
           OPENBLAS_NUM_THREADS: '1'
-      - if: github.ref == 'refs/heads/upgrade/control-research' || github.event_name == 'workflow_dispatch'
+      - if: github.event_name == 'workflow_dispatch'
         run: python backend/benchmark.py --frames 12000 --seeds 90009 90010 90011
         env:
           PYTHONPATH: backend/src

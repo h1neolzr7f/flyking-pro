@@ -830,6 +830,8 @@ class DesktopVisionAdapter(GameAdapter):
         info = frame.extra
         if not safe or not self.cal.hwnd:
             reason = reason if not safe else "no_window_attached"
+        elif not info.get("capture_focus", False):
+            reason = "focus_changed"
         elif not info.get("capture_live"):
             reason = "capture_failed"
         elif time.monotonic() - info["capture_started"] > 0.100:
@@ -855,6 +857,8 @@ class DesktopVisionAdapter(GameAdapter):
 
         safe_focus, reason = check_window_safety(self.cal.hwnd)
         started = time.monotonic()
+        if not safe_focus and self.kb:
+            self.kb.release_all()
         rgb = self._grab_rgb()
         graze_delta = 0
         hits_delta = 0
@@ -894,6 +898,7 @@ class DesktopVisionAdapter(GameAdapter):
             extra={
                 "capture_live": rgb is not None,
                 "capture_started": started,
+                "capture_focus": safe_focus,
                 "keys_held": {},
                 "focus_guard_reason": self.focus_guard_reason,
                 "focus_safe": safe_focus,

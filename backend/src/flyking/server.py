@@ -493,8 +493,6 @@ class FlyKingRuntime:
                 auto_rescued_now = True
 
             if self.autopilot:
-                if dec.bomb:
-                    self.deathbomb_count += 1
                 act = ControlAction(dec.move_x, dec.move_y, dec.focus, shoot=True, bomb=dec.bomb)
                 manual_override = False
             else:
@@ -506,6 +504,10 @@ class FlyKingRuntime:
                 nxt = p
             else:
                 nxt = self.adapter.step(act, manual_override=manual_override)
+            if self.autopilot and dec.bomb and (not desktop or (
+                desktop.cal.send_inputs and nxt.extra.get("keys_held", {}).get("bomb")
+            )):
+                self.deathbomb_count += 1
             self.last_perception = nxt
             self.trail.append((nxt.px, nxt.py, act.focus))
 
