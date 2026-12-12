@@ -41,7 +41,11 @@ def build_brain_atlas(spec: ConnectomeSpec, max_vis_nodes: int = 900, max_edges:
             raw_nodes = []
 
     n = spec.n_nodes
-    has_em_xyz = len(raw_nodes) == n and all("position" in nd and nd["position"] for nd in raw_nodes[: min(10, n)])
+    has_em_xyz = len(raw_nodes) == n and all(
+        isinstance(nd.get("position"), list) and len(nd["position"]) == 3
+        and all(isinstance(x, (int, float)) and math.isfinite(x) for x in nd["position"])
+        for nd in raw_nodes
+    )
 
     coords = np.zeros((n, 3), dtype=np.float32)
     regions = np.full((n,), REGION_CODES["central"], dtype=np.int32)
@@ -100,7 +104,7 @@ def build_brain_atlas(spec: ConnectomeSpec, max_vis_nodes: int = 900, max_edges:
         for i in range(n):
             ntype = str(raw_nodes[i].get("type", "")) if i < len(raw_nodes) else ""
             labels[i] = ntype
-            if ntype == "DNp01":
+            if ntype in ("DNp01", "GF"):
                 regions[i] = REGION_CODES["giant_fiber"]
                 side = -1.0 if len(gf_indices) % 2 == 0 else 1.0
                 coords[i] = [side * 1.4, 0.6, 0.5]
@@ -123,11 +127,7 @@ def build_brain_atlas(spec: ConnectomeSpec, max_vis_nodes: int = 900, max_edges:
                 coords[i] = [rng.normal(0.0, 2.5), rng.normal(0.4, 2.0), rng.normal(0.0, 1.6)]
                 regions[i] = REGION_CODES["central"]
 
-    # Always ensure Giant Fiber indices exist for visual highlight
-    if not gf_indices and len(spec.dn_indices) >= 2:
-        gf_indices = [int(spec.dn_indices[0]), int(spec.dn_indices[1])]
-        for idx in gf_indices:
-            regions[idx] = REGION_CODES["giant_fiber"]
+    # Preserve an empty set when this graph contains no labelled giant fibers.
 
     # Subsample deterministically to <= max_vis_nodes while ALWAYS preserving Giant Fibers + all DNs + diverse optic/MB!
     must_keep = set(gf_indices) | set(spec.dn_indices.tolist()[:96])

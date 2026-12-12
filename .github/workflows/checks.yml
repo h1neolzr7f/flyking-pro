@@ -18,6 +18,10 @@ jobs:
         env:
           PYTHONPATH: backend/src
           OPENBLAS_NUM_THREADS: '1'
+      - run: python backend/benchmark.py --frames 600 --seeds 90009
+        env:
+          PYTHONPATH: backend/src
+          OPENBLAS_NUM_THREADS: '1'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

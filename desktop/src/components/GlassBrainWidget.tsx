@@ -19,6 +19,8 @@ interface BrainAtlas {
   has_real_em_xyz: boolean;
   n_total: number;
   n_sampled: number;
+  sampled_node_ids: number[];
+  region_sizes: Record<string, number>;
   gf_slots: number[];
   nodes: Array<[number, number, number, number]>;
   node_labels?: string[];
@@ -328,7 +330,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
       let humanLabel = `⚡ ${lbl} 神经群电刺激！`;
       if (reg === 5 || lbl === "DNp01") {
         targetRegion = "giant_fiber";
-        humanLabel = "⚡ 巨纤维 Giant Fiber (DNp01) — 3ms 逃逸反射！";
+        humanLabel = "⚡ 巨纤维 DNp01 · 模拟刺激";
       } else if (reg === 0) {
         targetRegion = "optic_L";
         humanLabel = `⚡ 左复眼迫近视觉 (${lbl}) · 左视叶`;
@@ -337,12 +339,16 @@ export const GlassBrainWidget: React.FC<Props> = ({
         humanLabel = `⚡ 右复眼迫近视觉 (${lbl}) · 右视叶`;
       } else if (reg === 3) {
         targetRegion = "mushroom";
-        humanLabel = `⚡ 蘑菇体学习中枢 (${lbl}) · 多巴胺激增`;
+        humanLabel = `⚡ 蘑菇体 (${lbl})`;
       } else if (reg === 4) {
         targetRegion = "descending";
-        humanLabel = `⚡ 降维运动转向神经 (${lbl})`;
+        humanLabel = `⚡ 下降神经元 (${lbl})`;
       }
-
+      const count = atlas.region_sizes[targetRegion] ?? 0;
+      if (!count) {
+        showToast("当前卡带没有该区域的刺激目标");
+        return;
+      }
       // Flash nearby neighborhood in 3D + expanding stimRing
       for (let i = 0; i < n; i++) {
         const dx = cpos[3 * i] - ax;
@@ -353,7 +359,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
         }
       }
       triggerRing(ax, ay, az);
-      showToast(humanLabel);
+      showToast(`${humanLabel} · 图节点 #${atlas.sampled_node_ids[best]} · 区域刺激 ${count} 个节点`);
       onStimRef.current(targetRegion);
     };
 
@@ -418,10 +424,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
     let lastRenderT = 0;
     let spikeTickAcc = 0;
 
-    // Seed initial incandescent flashes & render synchronously right away so first paint is never blank!
-    for (let k = 0; k < Math.min(18, n); k++) {
-      triggerFlash((k * 37) % n, false);
-    }
+
     renderer.render(scene, camera);
 
     const animate = (nowMs: number) => {
@@ -440,7 +443,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
 
       // Feed live 60Hz Danmaku King spikes into the 3D incandescent flashPool!
       const pkt = telemRef.current;
-      const gfPot = pkt?.neuro.gf_potential ?? 0.35;
+      const gfPot = pkt?.neuro.gf_potential ?? 0;
       spikeTickAcc += dt;
       if (spikeTickAcc >= 0.045) {
         spikeTickAcc = 0;
@@ -558,7 +561,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold text-purple-300 whitespace-nowrap">
           <Brain className="w-3.5 h-3.5 flex-shrink-0" />
-          <span>{compact ? "3D 全脑玻璃脑 · MaleCNS" : "3D 全脑 WebGL 果蝇玻璃脑 (23,000 真实电镜胞体)"}</span>
+          <span>MaleCNS · {atlas ? (atlas.has_real_em_xyz ? "电镜坐标" : "模拟布局") : "加载中"} · {atlas?.n_sampled ?? 0}/{atlas?.n_total ?? 0} 节点</span>
         </div>
         <span className="text-[10px] font-mono text-amber-300 flex items-center gap-1 whitespace-nowrap">
           <Zap className="w-3 h-3 flex-shrink-0" /> {compact ? "拖拽 · 点刺" : "拖拽旋转 · 点击电刺激"}
@@ -575,9 +578,9 @@ export const GlassBrainWidget: React.FC<Props> = ({
           <span className="text-sky-300/80">R-OPTIC</span>
         </div>
         <div className="pointer-events-none absolute bottom-1.5 left-2 right-2 flex items-center justify-between text-[9px] font-mono">
-          <span className="text-amber-300 font-bold">GF DNp01: {gfPct}%</span>
+          <span className="text-amber-300 font-bold">{atlas?.gf_slots.length ? `GF DNp01: ${gfPct}%` : "GF 无标注"}</span>
           <span className="text-slate-300/80">
-            {bgCount > 0 ? `${(bgCount / 1000).toFixed(0)}k MaleCNS EM-3D` : `${atlas?.n_total ?? 2000}N`}
+            {`背景 ${bgCount} 胞体`}
           </span>
         </div>
 
@@ -604,6 +607,7 @@ export const GlassBrainWidget: React.FC<Props> = ({
             ).map(([reg, lbl]) => (
               <button
                 key={reg}
+                disabled={!atlas?.region_sizes[reg === "grooming" ? "central" : reg]}
                 onClick={() => onStimulate(reg)}
                 className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-900/90 hover:bg-purple-500/30 text-slate-200 border border-slate-700 hover:border-purple-400 transition"
               >

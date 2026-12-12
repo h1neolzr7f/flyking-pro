@@ -96,8 +96,8 @@ BUILTIN_BRAINS: dict[str, dict[str, Any]] = {
     },
     "C0_dumb_fly": {
         "id": "C0_dumb_fly",
-        "name": "原生傻瓜果蝇 (未训练对照)",
-        "tagline": "致敬B站《Easy弹幕全不避》！未训练原生连接组，撞弹发懵对比节目效果拉满",
+        "name": "C0 固定参数对照",
+        "tagline": "L2 拓扑与原始边权，固定增益，随机读出（种子 2026）",
         "variant": "L2_slim2k_noMB",
         "ckpt": str(BRAINS_DIR / "L2_slim2k_noMB_DANMAKU_KING.npz"),
         "neurons": 1131,
@@ -156,9 +156,7 @@ class ConnectomeBrainEngine:
         data = np.load(self.ckpt_path)
 
         syn_logit = data["brain.syn_logit"].astype(np.float32)
-        if untrained:
-            syn_logit = np.zeros_like(syn_logit)
-        gain = 0.1 + 3.9 * _sigmoid(syn_logit)
+        gain = np.ones_like(syn_logit) if untrained else 0.1 + 3.9 * _sigmoid(syn_logit)
         w_eff = (self.spec.edge_bio_weight * gain).astype(np.float32)
 
         # Verify Dale's Law at load time (0 sign flips!)
@@ -179,6 +177,11 @@ class ConnectomeBrainEngine:
             self.leak = _sigmoid(ll[self.spec.node_type_id]).astype(np.float32)
         self.dn_scale = data["brain.dn_scale"].astype(np.float32)
         if untrained:
+            # Only shapes come from the trained checkpoint in this control.
+            self.vis_gain = np.ones_like(self.vis_gain)
+            self.rec_gain = 1.0
+            self.leak = np.full_like(self.leak, 0.5)
+            self.dn_scale = np.ones_like(self.dn_scale)
             rng = np.random.default_rng(2026)
             self.actor_w1 = (rng.standard_normal(data["actor.w1"].shape) * 0.25).astype(np.float32)
             self.actor_w2 = (rng.standard_normal(data["actor.w2"].shape) * 0.25).astype(np.float32)
@@ -199,7 +202,7 @@ class ConnectomeBrainEngine:
         self.reset()
 
     def inject_stimulus(self, region: str, strength: float = 2.6, frames: int = 16) -> int:
-        """Directly inject real electrical current into a named MaleCNS anatomical region!"""
+        """Inject a simulated drive into a named MaleCNS anatomical region!"""
         ids = self.atlas["region_node_map"].get(region, [])
         if not ids:
             return 0
@@ -209,6 +212,8 @@ class ConnectomeBrainEngine:
         return len(ids)
 
     def reset(self) -> None:
+        self._stim_ttl = 0
+        self._stim_vec.fill(0)
         self.h = np.zeros((self.spec.n_nodes,), dtype=np.float32)
         self.prev_vx = 0.0
         self.prev_vy = 0.0
@@ -461,7 +466,7 @@ class ConnectomeBrainEngine:
             active_spikes = []
         left_drive = float(np.mean(np.abs(dn_norm[self._dn_left_mask]))) if np.any(self._dn_left_mask) else 0.0
         right_drive = float(np.mean(np.abs(dn_norm[self._dn_right_mask]))) if np.any(self._dn_right_mask) else 0.0
-        gf_pot = float(np.max(np.abs(self.h[self._gf_nodes]))) if self._gf_nodes.size > 0 else lplc2_peak
+        gf_pot = float(np.max(np.abs(self.h[self._gf_nodes]))) if self._gf_nodes.size else 0.0
 
         gt = tel["global_ttc"]
         return BrainDecision(
