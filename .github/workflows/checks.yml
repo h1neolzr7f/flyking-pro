@@ -23,10 +23,15 @@ jobs:
           PYTHONPATH: backend/src
           OPENBLAS_NUM_THREADS: '1'
       - if: github.event_name == 'workflow_dispatch'
-        run: python backend/benchmark.py --frames 12000 --seeds 90009 90010 90011
+        run: python backend/benchmark.py --frames 12000 --seeds 90009 90010 90011 90012 90013 90014 90015 90016 90017 90018 > arena-l2-ci.jsonl
         env:
           PYTHONPATH: backend/src
           OPENBLAS_NUM_THREADS: '1'
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arena-l2-ci-jsonl
+          path: arena-l2-ci.jsonl
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

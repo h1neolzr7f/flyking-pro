@@ -9,6 +9,7 @@ transparent HUD overlay (compound eye LPLC2+LC10, LC4 global retinotopy,
 
 from __future__ import annotations
 
+from collections import deque
 import math
 import time
 from dataclasses import dataclass
@@ -59,6 +60,8 @@ PX_CENTERS = np.linspace(0.10, 0.90, 4, dtype=np.float32)
 PY_CENTERS = np.linspace(0.18, 0.90, 5, dtype=np.float32)
 
 PlayStyle = Literal["showoff", "zen_lnn", "clutch_rescue", "aggro_elbow"]
+AblationMode = Literal["none", "stateless", "no_feedback", "feedforward_dag", "zero_synapses"]
+VALID_ABLATIONS: tuple[AblationMode, ...] = ("none", "stateless", "no_feedback", "feedforward_dag", "zero_synapses")
 
 BUILTIN_BRAINS: dict[str, dict[str, Any]] = {
     "L2_slim2k_noMB": {
@@ -147,12 +150,22 @@ class BrainDecision:
 class ConnectomeBrainEngine:
     """Zero-JAX, Dale's-Law sparse recurrent fruit-fly brain engine for real-time play."""
 
-    def __init__(self, variant: str, ckpt_path: str | Path, silenced: bool = False, untrained: bool = False):
+    def __init__(
+        self,
+        variant: str,
+        ckpt_path: str | Path,
+        silenced: bool = False,
+        untrained: bool = False,
+        ablation: AblationMode = "none",
+    ):
+        if ablation not in VALID_ABLATIONS:
+            raise ValueError(f"Unknown ablation mode: {ablation!r}")
         self.variant = variant
         self.ckpt_path = Path(ckpt_path)
         self.spec: ConnectomeSpec = load_connectome(variant)
         self.silenced = silenced
         self.untrained = untrained
+        self.ablation: AblationMode = ablation
         data = np.load(self.ckpt_path)
 
         syn_logit = data["brain.syn_logit"].astype(np.float32)
@@ -198,8 +211,73 @@ class ConnectomeBrainEngine:
         self._dn_right_mask = dn_hemi >= 0
         self._stim_vec = np.zeros((self.spec.n_nodes,), dtype=np.float32)
         self._stim_ttl = 0
+        self.vis_depths, self.ablation_stats = self._apply_ablation(ablation)
 
         self.reset()
+
+    def _compute_vis_depths(self, weights: np.ndarray) -> np.ndarray:
+        """BFS hop distance from active visual inputs along active non-zero synapses."""
+        spec = self.spec
+        active = spec.node_active_mask > 0.5
+        adj: list[list[int]] = [[] for _ in range(spec.n_nodes)]
+        for u, v, w in zip(spec.edge_pre.tolist(), spec.edge_post.tolist(), weights.tolist()):
+            if active[u] and active[v] and abs(w) > 1e-12:
+                adj[u].append(v)
+        dist = np.full((spec.n_nodes,), -1, dtype=np.int32)
+        q: deque[int] = deque()
+        for u in spec.vis_indices.tolist():
+            if active[u]:
+                dist[u] = 0
+                q.append(u)
+        while q:
+            u = q.popleft()
+            du = int(dist[u])
+            for v in adj[u]:
+                if dist[v] == -1:
+                    dist[v] = du + 1
+                    q.append(v)
+        return dist
+
+    def _apply_ablation(self, mode: AblationMode) -> tuple[np.ndarray, dict[str, Any]]:
+        """Apply graph/state ablation while reporting exact edge & DN reachability counts."""
+        spec = self.spec
+        active = spec.node_active_mask > 0.5
+        base_dist = self._compute_vis_depths(self.w_eff_scaled)
+        du = base_dist[spec.edge_pre]
+        dv = base_dist[spec.edge_post]
+        active_edge = active[spec.edge_pre] & active[spec.edge_post] & (np.abs(self.w_eff_scaled) > 1e-12)
+        reachable_edge = active_edge & (du >= 0) & (dv >= 0)
+        ff_mask = reachable_edge & (du < dv)
+        lat_mask = reachable_edge & (du == dv)
+        fb_mask = reachable_edge & (du > dv)
+
+        if mode == "feedforward_dag":
+            self.w_eff_scaled = (self.w_eff_scaled * ff_mask.astype(np.float32)).astype(np.float32)
+        elif mode == "no_feedback":
+            keep = reachable_edge & (du <= dv)
+            self.w_eff_scaled = (self.w_eff_scaled * keep.astype(np.float32)).astype(np.float32)
+        elif mode == "zero_synapses":
+            self.rec_gain = 0.0
+
+        eff_weights = np.zeros_like(self.w_eff_scaled) if abs(self.rec_gain) <= 1e-12 else self.w_eff_scaled
+        post_dist = self._compute_vis_depths(eff_weights)
+        kept_edge = active[spec.edge_pre] & active[spec.edge_post] & (np.abs(eff_weights) > 1e-12)
+        vis_set = set(spec.vis_indices.tolist())
+        dn_set = set(spec.dn_indices.tolist())
+        reachable_dn = int(np.sum(post_dist[spec.dn_indices] >= 0))
+        stats = {
+            "mode": mode,
+            "total_active_edges": int(np.sum(active_edge)),
+            "kept_edges": int(np.sum(kept_edge)),
+            "dropped_edges": int(np.sum(active_edge) - np.sum(kept_edge)),
+            "feedforward_edges": int(np.sum(ff_mask)),
+            "lateral_edges": int(np.sum(lat_mask)),
+            "feedback_edges": int(np.sum(fb_mask)),
+            "reachable_dn": reachable_dn,
+            "total_dn": len(spec.dn_indices),
+            "vis_dn_overlap": len(vis_set & dn_set),
+        }
+        return base_dist, stats
 
     def inject_stimulus(self, region: str, strength: float = 2.6, frames: int = 16) -> int:
         """Inject a simulated drive into a named MaleCNS anatomical region!"""
@@ -389,7 +467,7 @@ class ConnectomeBrainEngine:
         eye, tel = self.extract_eye(px, py, bx, by, bullets)
         if self.silenced:
             self.h[:] = 0.0
-            dn_norm = np.zeros((self.spec.n_dn,), dtype=np.float32)
+            dn_norm = np.zeros((len(self.spec.dn_indices),), dtype=np.float32)
         else:
             gathered = eye[self.spec.rf_feat_idx]
             vis_val = np.sum(gathered * self.spec.rf_feat_weight, axis=-1)
@@ -400,7 +478,7 @@ class ConnectomeBrainEngine:
                 self._stim_ttl -= 1
             drive *= self.spec.node_active_mask
 
-            h = self.h
+            h = np.zeros_like(self.h) if self.ablation == "stateless" else self.h
             pre_idx = self.spec.edge_pre
             post_idx = self.spec.edge_post
             w_e = self.w_eff_scaled

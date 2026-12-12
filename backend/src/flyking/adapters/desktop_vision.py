@@ -260,6 +260,7 @@ class SafeKeyboardDriver:
         self.enabled = enabled
         self._pressed: set[str] = set()
         self._input_lock = threading.RLock()
+        self._watch_cond = threading.Condition(self._input_lock)
         self._deadline = 0.0
         self._watching = False
         self._win_sender: _Win32ScanCodeSender | None = None
@@ -314,21 +315,25 @@ class SafeKeyboardDriver:
                 self._deadline = time.monotonic() + 0.250
                 if not self._watching:
                     worker = threading.Thread(target=self._watch_input, daemon=True, name="input-watch")
-                    worker.start()
                     self._watching = True
+                    worker.start()
+                else:
+                    self._watch_cond.notify_all()
             return self._apply_locked(action, menu_paused)
 
     def _watch_input(self) -> None:
         # Independent of the asyncio loop, including stalled capture/inference.
-        while True:
-            with self._input_lock:
+        with self._input_lock:
+            while True:
+                if not self._deadline:
+                    self._watching = False
+                    return
                 remaining = self._deadline - time.monotonic()
                 if remaining <= 0:
                     self._watching = False
-                    if self._deadline:
-                        self.release_all()
+                    self.release_all()
                     return
-            time.sleep(remaining)
+                self._watch_cond.wait(timeout=remaining)
 
     def _apply_locked(self, action: ControlAction, menu_paused: bool) -> dict[str, bool]:
         desired = {
@@ -369,6 +374,7 @@ class SafeKeyboardDriver:
             for key_name in list(self._pressed):
                 self._release_key(key_name)
             self._pressed.clear()
+            self._watch_cond.notify_all()
 
 
 class PureNumpyBulletTracker:
@@ -692,6 +698,11 @@ class DesktopVisionAdapter(GameAdapter):
         self._prev_close_count: int = 0
 
     def start(self, config: dict[str, Any] | None = None) -> None:
+        if self.kb is not None:
+            self.kb.release_all()
+        self._custom_roi = False
+        self.last_rgb = None
+        self.last_jpeg = None
         cfg = config or {}
         ks = str(cfg.get("key_scheme", "touhou"))
         self.cal = VisionCalibration(
