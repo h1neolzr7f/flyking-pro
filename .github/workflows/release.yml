@@ -1,0 +1,80 @@
+name: Build & Publish FlyKing Pro Portable Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - name: Build Frontend UI
+        working-directory: desktop
+        run: |
+          pnpm install --frozen-lockfile || pnpm install
+          pnpm build
+      - name: Package Portable Linux Bundle
+        run: |
+          mkdir -p release_pkg/flyking-pro
+          cp -r backend/src backend/pyproject.toml assets plugins desktop/dist start.sh README.md LICENSE THIRD_PARTY_LICENSES.md release_pkg/flyking-pro/
+          tar -czf FlyKingPro-Linux-x64.tar.gz -C release_pkg flyking-pro
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlyKingPro-Linux-x64
+          path: FlyKingPro-Linux-x64.tar.gz
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - name: Build Frontend UI
+        working-directory: desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Package Portable Windows Bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_pkg/flyking-pro/backend, release_pkg/flyking-pro/desktop | Out-Null
+          Copy-Item -Recurse backend/src, backend/pyproject.toml release_pkg/flyking-pro/backend/
+          Copy-Item -Recurse assets, plugins release_pkg/flyking-pro/
+          Copy-Item -Recurse desktop/dist release_pkg/flyking-pro/desktop/
+          Copy-Item start_win.bat, README.md, LICENSE, THIRD_PARTY_LICENSES.md release_pkg/flyking-pro/
+          Compress-Archive -Path release_pkg/flyking-pro -DestinationPath FlyKingPro-Win64-Portable.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlyKingPro-Win64-Portable
+          path: FlyKingPro-Win64-Portable.zip
+
+  publish-release:
+    needs: [build-linux, build-windows]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            FlyKingPro-Win64-Portable.zip
+            FlyKingPro-Linux-x64.tar.gz

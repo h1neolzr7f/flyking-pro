@@ -15,6 +15,8 @@ import { GlassBrainWidget } from "../components/GlassBrainWidget";
 import { CompoundRadarWidget } from "../components/CompoundRadarWidget";
 import { StyleMeterWidget } from "../components/StyleMeterWidget";
 import { SwarmChatWidget } from "../components/SwarmChatWidget";
+import { TrainGymPanel } from "../components/TrainGymPanel";
+import { GameCartridge, GameCartridgeBar } from "../components/GameCartridgeBar";
 import { OverlayHUD } from "../overlay/OverlayHUD";
 import {
   AlertTriangle,
@@ -66,7 +68,7 @@ interface Props {
   onCaptureHighlight: () => Promise<void>;
 }
 
-type TabKey = "live" | "brain_skin" | "plugins_game" | "highlights";
+type TabKey = "live" | "train_gym" | "brain_skin" | "plugins_game" | "highlights";
 
 const NOVICE_BRAIN_INFO: Record<string, { name: string; tagline: string; badge: string }> = {
   L2_slim2k_noMB: {
@@ -172,6 +174,38 @@ export const StudioApp: React.FC<Props> = ({
 
   const handleStimulate = (region: string) => {
     onApi("/api/brain/stimulate", { region });
+  };
+
+  const handleApplyCartridge = async (cart: GameCartridge) => {
+    await onApi("/api/real_game/vision_mode", {
+      vision_mode: cart.vision_mode,
+      key_scheme: cart.key_scheme,
+      auto_shoot: cart.auto_shoot,
+    });
+    if (cart.custom_keymap && Object.keys(cart.custom_keymap).length > 0) {
+      await onApi("/api/real_game/keymap", {
+        key_scheme: cart.key_scheme,
+        custom_keymap: cart.custom_keymap,
+        auto_shoot: cart.auto_shoot,
+        auto_focus: cart.auto_focus ?? true,
+      });
+    }
+    if (cart.crop_frac && cart.crop_frac.length === 4) {
+      await onApi("/api/real_game/drag_roi", {
+        fx0: cart.crop_frac[0],
+        fy0: cart.crop_frac[1],
+        fx1: cart.crop_frac[2],
+        fy1: cart.crop_frac[3],
+      });
+    }
+    if (cart.playstyle) {
+      await onApi("/api/control/playstyle", { playstyle: cart.playstyle });
+    }
+    if (cart.recommended_brain) {
+      await onApi("/api/control/brain", { brain_id: cart.recommended_brain });
+    }
+    setClipNotice(`已套用游戏卡带「${cart.title}」纯视觉配置！切回游戏按 F8 即可开打~`);
+    setTimeout(() => setClipNotice(null), 4000);
   };
 
   const dismissGuide = (forever: boolean) => {
@@ -302,6 +336,42 @@ export const StudioApp: React.FC<Props> = ({
           )}
         </div>
       )}
+
+      {/* Gamified 3-Step Arcade Quickstart Strip (Novice Zero-Code Flow!) */}
+      <div className="px-5 pt-3 max-w-[1600px] w-full mx-auto">
+        <div className="rounded-2xl border border-cyan-500/25 bg-gradient-to-r from-slate-950/90 via-indigo-950/40 to-slate-950/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-extrabold text-amber-300">🎮 小白 3 步开玩：</span>
+            <button
+              onClick={() => setTab("brain_skin")}
+              className="px-2.5 py-1 rounded-lg bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-pink-200 font-bold transition"
+            >
+              ① 选果蝇皮肤 ({FLY_SKINS[skinId]?.name ?? "博丽蝇梦"})
+            </button>
+            <span className="text-slate-600">→</span>
+            <button
+              onClick={() => setTab("plugins_game")}
+              className={`px-2.5 py-1 rounded-lg border font-bold transition ${
+                hasRealWindow
+                  ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200"
+                  : "bg-cyan-500/15 hover:bg-cyan-500/25 border-cyan-400/40 text-cyan-200"
+              }`}
+            >
+              ② {hasRealWindow ? `已锁定：${status?.attached_game?.window_title?.slice(0, 14) ?? "游戏"}` : "导入/锁定你的游戏卡带"}
+            </button>
+            <span className="text-slate-600">→</span>
+            <span className="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-200 font-bold">
+              ③ 切回游戏按 F8 开打 · F9 急停
+            </span>
+          </div>
+          <button
+            onClick={() => setTab("train_gym")}
+            className="px-3 py-1 rounded-xl bg-gradient-to-r from-rose-500/25 to-amber-500/25 hover:from-rose-500/40 hover:to-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold transition"
+          >
+            🏋️ 进入果蝇道馆 · 自己训练专属果蝇
+          </button>
+        </div>
+      </div>
 
       {/* Main Split Deck */}
       <main className="flex-1 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1600px] w-full mx-auto">
@@ -486,15 +556,16 @@ export const StudioApp: React.FC<Props> = ({
           </div>
         </section>
 
-        {/* Right Column: Commercial 4-Tab Control Deck */}
+        {/* Right Column: Commercial 5-Tab Control Deck */}
         <section className="lg:col-span-7 flex flex-col gap-4">
-          <div className="glass-panel rounded-2xl p-1.5 grid grid-cols-4 gap-1.5">
+          <div className="glass-panel rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
             {(
               [
-                ["live", "实战雷达 & 直播间", Sparkles],
-                ["brain_skin", "大脑 · 皮肤 · 语音", Brain],
-                ["plugins_game", "小插件 & 插件市场", Puzzle],
-                ["highlights", `高光回放 (${highlights.length})`, Film],
+                ["live", "实战 & 直播间", Sparkles],
+                ["train_gym", "果蝇道馆(训练)", FlaskConical],
+                ["brain_skin", "大脑 · 皮肤", Brain],
+                ["plugins_game", "游戏卡带库", Puzzle],
+                ["highlights", `高光 (${highlights.length})`, Film],
               ] as [TabKey, string, React.ComponentType<{ className?: string }>][]
             ).map(([key, label, Icon]) => (
               <button
@@ -545,6 +616,25 @@ export const StudioApp: React.FC<Props> = ({
 
               <SwarmChatWidget messages={messages} maxItems={5} onInteract={handleInteract} />
             </div>
+          )}
+
+          {tab === "train_gym" && (
+            <TrainGymPanel
+              backendBase={backendBase}
+              apiHeaders={apiHeaders}
+              currentBrainId={brainId}
+              availableBrains={(status?.catalog.brains ?? []).map((b) => ({
+                id: b.id,
+                name: b.name,
+                badge: b.badge,
+              }))}
+              onEquipBrain={async (bid) => {
+                await onApi("/api/control/brain", { brain_id: bid });
+              }}
+              onReloadPlugins={async () => {
+                await onApi("/api/plugins/reload");
+              }}
+            />
           )}
 
           {tab === "brain_skin" && (
@@ -705,6 +795,13 @@ export const StudioApp: React.FC<Props> = ({
 
           {tab === "plugins_game" && (
             <div className="space-y-4">
+              <GameCartridgeBar
+                backendBase={backendBase}
+                apiHeaders={apiHeaders}
+                hasAttachedWindow={hasRealWindow}
+                attachedTitle={status?.attached_game?.window_title ?? ""}
+                onApplyCartridge={handleApplyCartridge}
+              />
               <div className="glass-panel rounded-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-pink-300 flex items-center gap-2">

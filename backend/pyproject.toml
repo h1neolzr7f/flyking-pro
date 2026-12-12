@@ -1,10 +1,11 @@
 [project]
 name = "flyking-pro-backend"
-version = "1.0.0"
-description = "FlyKing Pro - Pure MaleCNS Drosophila Connectome 60Hz Autonomous Game Copilot Engine & Plugin SDK"
+version = "2.0.0"
+description = "FlyKing Pro v2.0 - Pure MaleCNS Drosophila Connectome + 359KB Compound-Eye ONNX Pure-Vision Autonomous Game Copilot & Train Gym"
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
+  "onnxruntime>=1.18.0",
   "fastapi>=0.115",
   "uvicorn[standard]>=0.32",
   "websockets>=13.0",

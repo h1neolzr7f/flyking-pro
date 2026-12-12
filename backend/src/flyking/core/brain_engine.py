@@ -492,6 +492,7 @@ class ConnectomeBrainEngine:
             dn_raw = h[self.spec.dn_indices]
             dn_rms = math.sqrt(float(np.mean(dn_raw * dn_raw)) + 0.05)
             dn_norm = (dn_raw / dn_rms) * self.dn_scale
+        self.last_dn_norm = dn_norm
 
         logits = (np.tanh(dn_norm @ self.actor_w1) @ self.actor_w2).astype(np.float32)
 
@@ -505,11 +506,20 @@ class ConnectomeBrainEngine:
             # In emergency clutch rescue, softly boost high-clearance connectome logits
             logits = logits + 0.45 * c6
         elif playstyle == "aggro_elbow" and not self.silenced and not self.untrained:
-            # Aggressive "Elbow-Strike Boss" mode (inspired by Bilibili Boli Yingmeng!)
-            dx_sign = 1.0 if (bx - px) > 12.0 else (-1.0 if (bx - px) < -12.0 else 0.0)
-            want_up = 1.0 if (py - by) > 145.0 else 0.0
-            safe_mask = (c6 > 0.42).astype(np.float32)
-            align_bonus = (DIRS[:, 0] * dx_sign * 0.45 + (-DIRS[:, 1]) * want_up * 0.42) * safe_mask
+            # FlyKing Pro v2.0 Proactive Aggressive Attack + 14-tick safety clearance blend!
+            # Drives forward under Boss core with Focused needles when safe, while strictly respecting c6 survival!
+            dx_err = bx - px
+            dx_sign = 1.0 if dx_err > 10.0 else (-1.0 if dx_err < -10.0 else 0.0)
+            target_y = min(max(by + 165.0, 240.0), 390.0)
+            dy_sign = 1.0 if (target_y - py) > 14.0 else (-1.0 if (target_y - py) < -14.0 else 0.0)
+            safe_mask = (c6 > 0.38).astype(np.float32)
+            # Strong X-alignment + forward pressure + Focus bonus when aligned under Boss!
+            align_bonus = (DIRS[:, 0] * dx_sign * 0.78 + DIRS[:, 1] * dy_sign * 0.34) * safe_mask
+            if abs(dx_err) < 34.0:
+                align_bonus = align_bonus + (IS_FOCUS * 0.42 * safe_mask)
+            # Safety guard: heavily boost highest-clearance direction whenever danger spikes!
+            if tel["min_dist"] < 26.0:
+                logits = logits + 1.15 * c6
             logits = logits + align_bonus
 
         # Auto-Deathbomb Guard: triggers X-key Bomb on unavoidable lethal frames (<4.9px & no safe escape)!

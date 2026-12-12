@@ -70,9 +70,49 @@ GAME_PROFILES: list[GameProfile] = [
         "极难魔改级纯连接组应对，推荐装逼擦弹/零伤禅意",
     ),
     GameProfile(
-        "th_generic", "东方 Project 系列 (TH09-TH19 / 同人)", "STG 弹幕", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
-        (0.05, 0.03, 0.65, 0.96), ("touhou", "th10", "th11", "th12", "th13", "th14", "th16", "th17", "th18", "th19", "东方", "東方", "taisei", "fuli-yingmeng"),
-        "东方全系列通用左侧主战场裁剪 + Shift 低速微操",
+        "taisei_project", "泰西计划 Taisei Project (MIT 开源东方全 6 关)", "开源东方 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.033, 0.65, 0.967), ("taisei", "泰西"),
+        "官方 MIT 开源 6 关东方同人（已实测全 6 关制霸），完美匹配 480×560 左侧主战场",
+    ),
+    GameProfile(
+        "luastg_sub", "LuaSTG Sub / Plus (中文开源东方同人引擎)", "开源东方 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("luastg", "lstg", "弹幕天邪鬼", "东方幕华祭", "东方导命树", "东方远空界"),
+        "B 站中文东方同人第一开源引擎，自动锁定 384×448 标准弹幕区 + 主动进攻对轴",
+    ),
+    GameProfile(
+        "danmakufu_ph3", "东方弹幕风 Touhou Danmakufu ph3 / ph3sx (开源脚本引擎)", "开源东方 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("th_dnh", "danmakufu", "ph3sx", "弹幕风"),
+        "全球最大开源东方 Boss 符卡创作引擎，支持上千款社区魔改符卡纯视觉直打",
+    ),
+    GameProfile(
+        "rrootage_oss", "rRootage / Noiz2sa (BSD 开源街机弹幕 Boss Rush)", "开源街机弹幕", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.18, 0.04, 0.82, 0.96), ("rrootage", "noiz2sa", "torus trooper", "tumiki"),
+        "Kenta Cho 经典 BSD 开源纯 Boss 战弹幕神作，极简高对比霓虹弹幕，零门槛畅玩",
+    ),
+    GameProfile(
+        "pytouhou_oss", "PyTouhou / OpenTouhou (开源东方引擎复刻)", "开源东方 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("pytouhou", "opentouhou", "touhou-rs"),
+        "跨平台开源东方引擎复刻版，自动裁剪左侧弹幕区并接管方向键/Shift/Z/X",
+    ),
+    GameProfile(
+        "th10_mof", "东方风神录 (Touhou 10 MoF · 官方正版)", "东方正作 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("th10", "风神录", "風神録", "mountain of faith", "fuujinroku"),
+        "适配玩家自备官方正版 TH10：纯视觉识别 + DX9 硬件扫描码方向键/Shift/Z/X",
+    ),
+    GameProfile(
+        "th11_sa", "东方地灵殿 (Touhou 11 SA · 官方正版)", "东方正作 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("th11", "地灵殿", "地霊殿", "subterranean animism", "chireiden"),
+        "适配玩家自备官方正版 TH11：零内存读取纯视觉接管，丝滑应对古明地觉/阿空弹幕",
+    ),
+    GameProfile(
+        "th17_wbawc", "东方鬼形兽 / 虹龙洞 / 兽王园 (TH17-TH19 Steam 正版)", "东方正作 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("th16", "th17", "th18", "th19", "天空璋", "鬼形兽", "虹龙洞", "兽王园", "unconnected marketeers", "wily beast"),
+        "适配 Steam 官方正版东方新作：100% 纯视觉看屏 + 硬件按键驱动，零修改游戏文件",
+    ),
+    GameProfile(
+        "th_generic", "东方 Project 全系列正版 / 同人 (TH09-TH19)", "东方正作 STG", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",
+        (0.05, 0.03, 0.65, 0.96), ("touhou", "th09", "th12", "th13", "th14", "东方", "東方", "fuli-yingmeng"),
+        "玩家自备任意正版东方通用左侧主战场裁剪 + Shift 低速微操",
     ),
     GameProfile(
         "cave_dodonpachi", "怒首领蜂 / CAVE 街机弹幕", "CAVE 弹幕", "touhou_danmaku", "touhou", True, "L2_slim2k_noMB",

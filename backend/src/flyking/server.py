@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from .adapters.builtin_arena import BuiltinArenaAdapter
 from .adapters.desktop_vision import DEFAULT_KEYMAPS, DesktopVisionAdapter, SafeKeyboardDriver
+from .adapters.game_cartridges import delete_cartridge, get_cartridge, list_all_cartridges, save_cartridge
 from .adapters.window_detector import (
     GAME_PROFILES,
     compute_crop_roi,
@@ -39,6 +40,7 @@ from .adapters.window_detector import (
 )
 from .core.brain_engine import BUILTIN_BRAINS, ConnectomeBrainEngine, PlayStyle
 from .core.paths import get_dist_dir, get_highlights_dir, get_tts_cache_dir
+from .core.trainer import FlyGymTrainer
 from .highlights.recorder import HighlightRecorder, render_arena_snapshot
 from .plugins_sdk.base import ControlAction, GameAdapter
 from .plugins_sdk.registry import PluginRegistry
@@ -158,6 +160,39 @@ class BioActionReq(BaseModel):
     action: str  # feed_banana | groom | zap_gf
 
 
+class CartridgeSaveReq(BaseModel):
+    id: str = ""
+    title: str = "我的弹幕游戏"
+    genre: str = "自定义游戏卡带"
+    vision_mode: str = "touhou_danmaku"
+    key_scheme: str = "touhou"
+    custom_keymap: dict[str, str] = {}
+    auto_shoot: bool = True
+    auto_focus: bool = True
+    recommended_brain: str = "L2_slim2k_noMB"
+    playstyle: str = "aggro_elbow"
+    crop_frac: list[float] = [0.04, 0.04, 0.96, 0.96]
+    match_keywords: list[str] | str = []
+    locked_player_rgb: list[int] | None = None
+    tagline: str = "玩家自制纯视觉游戏卡带，导入即玩！"
+
+
+class TrainStartReq(BaseModel):
+    name: str = "猛攻博丽蝇"
+    base_brain_id: str = "L2_slim2k_noMB"
+    aggression: float = 0.78
+    caution: float = 0.72
+    graze_greed: float = 0.65
+    bomb_reflex: float = 0.60
+    generations: int = 12
+    eval_steps: int = 360
+
+
+class WatchStartReq(BaseModel):
+    name: str = "师父亲传果蝇"
+    base_brain_id: str = "L2_slim2k_noMB"
+
+
 class FlyKingRuntime:
     """Thread-safe, zero-blocking orchestrator owning the 60Hz connectome loop."""
 
@@ -215,6 +250,8 @@ class FlyKingRuntime:
             on_tts_ready=self._on_tts_ready,
         )
         self.recorder = HighlightRecorder()
+        self.trainer = FlyGymTrainer(on_brain_saved=self._on_trainer_brain_saved)
+        self._watch_prev_pos: tuple[float, float] | None = None
         self.trail: deque[tuple[float, float, bool]] = deque(maxlen=26)
         self.clients: set[WebSocket] = set()
         self._state_lock = asyncio.Lock()
@@ -226,6 +263,9 @@ class FlyKingRuntime:
 
     async def _on_tts_ready(self, msg_id: int, audio_url: str) -> None:
         await self._broadcast({"type": "tts_ready", "msg_id": msg_id, "audio_url": audio_url})
+
+    def _on_trainer_brain_saved(self) -> None:
+        self.registry.reload()
 
     def _load_brain(self, brain_id: str) -> ConnectomeBrainEngine:
         meta = self.registry.brains.get(brain_id) or BUILTIN_BRAINS["L2_slim2k_noMB"]
@@ -585,6 +625,18 @@ class FlyKingRuntime:
             else:
                 beh_state = "flight_dodge"
                 wing_hz = 216.0 + math.hypot(act.move_x, act.move_y) * 24.0
+
+            # Pure-vision "Watch Me Play" (师父带徒弟) live demonstration recorder!
+            if self.trainer.is_watching() and game_active and not self.autopilot:
+                if self._watch_prev_pos is not None:
+                    obs_vx = float(nxt.px - self._watch_prev_pos[0])
+                    obs_vy = float(nxt.py - self._watch_prev_pos[1])
+                    dn_vec = getattr(self.brain, "last_dn_norm", None)
+                    if dn_vec is not None:
+                        self.trainer.record_demo_step(dn_vec, obs_vx, obs_vy, focused=False)
+                self._watch_prev_pos = (float(nxt.px), float(nxt.py))
+            else:
+                self._watch_prev_pos = None
 
             style, new_msgs, hl_reason = self.emotion.update(
                 px=nxt.px, py=nxt.py, bx=nxt.bx,
@@ -1146,6 +1198,104 @@ async def reload_plugins() -> dict[str, Any]:
     runtime.registry.reload()
     runtime.emotion.voice_packs = runtime.registry.voices
     return runtime.status_dict()
+
+
+# ── v2.0 One-Click Game Cartridges (导入任意游戏并保存分享) ──────────────────
+@app.get("/api/games/cartridges")
+async def api_list_cartridges() -> dict[str, Any]:
+    return {"cartridges": list_all_cartridges()}
+
+
+@app.post("/api/games/cartridges/save")
+async def api_save_cartridge(req: CartridgeSaveReq) -> dict[str, Any]:
+    saved = save_cartridge(req.model_dump())
+    return {"ok": True, "cartridge": saved, "cartridges": list_all_cartridges()}
+
+
+@app.post("/api/games/cartridges/save_current")
+async def api_save_current_as_cartridge(req: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(runtime.adapter, DesktopVisionAdapter):
+        raise HTTPException(status_code=400, detail="请先在「真实游戏接管」模式下锁定你的游戏窗口！")
+    cal = runtime.adapter.cal
+    ww = max(1, cal.win_width)
+    wh = max(1, cal.win_height)
+    crop = [
+        max(0.0, min(1.0, (cal.left - cal.win_left) / ww)),
+        max(0.0, min(1.0, (cal.top - cal.win_top) / wh)),
+        max(0.0, min(1.0, (cal.left + cal.width - cal.win_left) / ww)),
+        max(0.0, min(1.0, (cal.top + cal.height - cal.win_top) / wh)),
+    ]
+    payload = {
+        "title": str(req.get("title") or cal.window_title or "我的游戏卡带"),
+        "genre": str(req.get("genre") or "玩家自制游戏卡带"),
+        "vision_mode": cal.vision_mode,
+        "key_scheme": cal.key_scheme,
+        "custom_keymap": cal.custom_keymap,
+        "auto_shoot": cal.auto_shoot,
+        "auto_focus": cal.auto_focus,
+        "recommended_brain": runtime.brain_id,
+        "playstyle": runtime.playstyle,
+        "crop_frac": crop,
+        "match_keywords": req.get("match_keywords") or [cal.window_title.lower()],
+        "locked_player_rgb": list(cal.locked_player_rgb) if cal.locked_player_rgb else None,
+        "tagline": str(req.get("tagline") or f"纯视觉一键卡带 · {cal.window_title}"),
+    }
+    saved = save_cartridge(payload)
+    return {"ok": True, "cartridge": saved, "cartridges": list_all_cartridges()}
+
+
+@app.delete("/api/games/cartridges/{cartridge_id}")
+async def api_delete_cartridge(cartridge_id: str) -> dict[str, Any]:
+    ok = delete_cartridge(cartridge_id)
+    return {"ok": ok, "cartridges": list_all_cartridges()}
+
+
+# ── v2.0 Gamified Train Gym (`果蝇道馆`：性格特训 + 师父带徒弟) ──────────────
+@app.get("/api/trainer/status")
+async def api_trainer_status() -> dict[str, Any]:
+    return runtime.trainer.get_status()
+
+
+@app.post("/api/trainer/start")
+async def api_trainer_start(req: TrainStartReq) -> dict[str, Any]:
+    try:
+        st = runtime.trainer.start_personality_training(
+            name=req.name,
+            base_brain_id=req.base_brain_id,
+            registry_brains=runtime.registry.brains,
+            aggression=req.aggression,
+            caution=req.caution,
+            graze_greed=req.graze_greed,
+            bomb_reflex=req.bomb_reflex,
+            generations=req.generations,
+            eval_steps=req.eval_steps,
+        )
+        return {"ok": True, "trainer": st}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/trainer/stop")
+async def api_trainer_stop() -> dict[str, Any]:
+    return {"ok": True, "trainer": runtime.trainer.stop()}
+
+
+@app.post("/api/trainer/watch_start")
+async def api_trainer_watch_start(req: WatchStartReq) -> dict[str, Any]:
+    try:
+        st = runtime.trainer.start_watch_me(name=req.name, base_brain_id=req.base_brain_id)
+        return {"ok": True, "trainer": st}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/trainer/watch_finish")
+async def api_trainer_watch_finish() -> dict[str, Any]:
+    try:
+        st = runtime.trainer.finish_watch_me_and_learn(runtime.registry.brains)
+        return {"ok": True, "trainer": st, "status": runtime.status_dict()}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/shutdown")

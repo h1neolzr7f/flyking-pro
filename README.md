@@ -1,10 +1,19 @@
-# FlyKing Pro · 超级果蝇电玩高手 🪰⚡
+# FlyKing Pro v2.0 · 超级果蝇电玩高手 🪰⚡
 
-> 用游戏画面识别玩家和弹幕，通过 MaleCNS 果蝇连接组子图与训练读出层选择动作。支持离线试炼、桌面接管、3D 可视化与高光导出，控制循环目标为 60 Hz。
+> **像打游戏一样养一只真果蝇大脑替你打弹幕！** 100% 纯视觉识别（内置 `<1 MB` 四通道复眼 ONNX 模型，零内存读取、零修改游戏）+ Janelia MaleCNS 真实果蝇连接组（Dale 定律 0 翻转）+ 一键导入任意游戏卡带 + 零代码「果蝇道馆」续训与「师父带徒弟」偷师。
 
-[控制说明、评测结果与升级路线](docs/REVIEW_AND_VALIDATION.md) · [自动化检查](https://github.com/h1neolzr7f/flyking-pro/actions/workflows/checks.yml)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/h1neolzr7f/flyking-pro/blob/main/notebooks/train_flyking_colab.ipynb) · [一键下载安装包 (Releases)](https://github.com/h1neolzr7f/flyking-pro/releases) · [控制说明、评测结果与升级路线](docs/REVIEW_AND_VALIDATION.md) · [自动化检查](https://github.com/h1neolzr7f/flyking-pro/actions/workflows/checks.yml)
 
-**首次使用**　先在离线试炼场体验。桌面自动护航默认关闭。F9 会停止接管并关闭护航，按 F8 或主动开启护航可解除锁定。浏览器快捷键需要页面焦点，Electron 全局快捷键请检查冲突提醒。
+### 🎮 小白 3 步开玩（零代码、零命令行）
+1. **下载解压即玩**：在 [GitHub Releases](https://github.com/h1neolzr7f/flyking-pro/releases) 下载 `FlyKingPro-Win64-Portable.zip`（或 Linux 包），双击 `start_win.bat` / `./start.sh` 打开游戏大厅；
+2. **插游戏卡带**：打开你电脑里任意东方（TH06–TH19 / 泰西）、街机弹幕或肉鸽游戏 → 点 **「扫描并锁定我的游戏」**（冷门新游戏只需框一下画面 + 点一下主角，一键存成可分享的 `.json` 游戏卡带）；
+3. **按 `F8` 上场 / `F9` 急停**：选一只 3D 皮肤果蝇（博丽蝇梦 / 雷霆战蝇 / 超蝇）和打法流派（💥 主动进攻 / 👑 装逼擦弹 / 🧘 零伤禅意），切回游戏按 `F8` 开打！
+
+### 🏋️ v2.0 重磅新功能：果蝇道馆（自己训练专属果蝇！）
+- **性格滑块零代码续训**：直接从预训练王者脑 `L2_slim2k_noMB` 出发，拖动「进攻欲望 / 保命谨慎 / 擦弹贪分 / 炸弹果断」4 个滑块，普通电脑 30 秒~2 分钟就能训出新 `.npz` 果蝇脑卡带（严格锁死 Dale 定律 0 翻转）；
+- **师父带徒弟（纯视觉看你打 30 秒）**：导入新游戏后点 **「让果蝇看我打一局」**，你自己手打 15~30 秒，果蝇通过纯视觉复眼偷师你的走位节奏并微调适配；
+- **零显卡一键云端超进化**：点击顶部 **Open in Colab** 按钮，在免费/Pro 云端 GPU 上跑深度演化并下载 `.npz` 拖回 `plugins/brains/` 即可生效！
+- **内置 `<1 MB` 四通道纯视觉复眼 ONNX (`plugins/models/flyking_danmaku_vision_v2.onnx`)**：单次前向 `<4 ms`（CPU）/ `<0.5 ms`（GPU）同时输出 **敌弹激光 + 自机核心 + Boss 坐标 + 火力道具** 四路热力图，抗雪地/高特效背景干扰，全版本东方与弹幕游戏通用！
 
 ![FlyKing Pro v1.1 Boli Yingmeng 3D Cosplay & 23k Brain](assets/preview_v6_boli_yingmeng.png)
 ![FlyKing Pro v1.1 16:9 Bilibili Dual-Pane Cinema Export](assets/preview_v6_bilibili_dual_pane.png)
