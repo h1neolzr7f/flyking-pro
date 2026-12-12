@@ -71,7 +71,7 @@ type TabKey = "live" | "brain_skin" | "plugins_game" | "highlights";
 const NOVICE_BRAIN_INFO: Record<string, { name: string; tagline: string; badge: string }> = {
   L2_slim2k_noMB: {
     name: "全能王者脑 (推荐新手)",
-    tagline: "反应最快、8 关全通最稳，东方/肉鸽通用首选！",
+    tagline: "轻量视觉回路，适合先测本机帧耗时。",
     badge: "新手首选",
   },
   L1_slim2k_mb: {
@@ -80,9 +80,9 @@ const NOVICE_BRAIN_INFO: Record<string, { name: string; tagline: string; badge: 
     badge: "擦弹专精",
   },
   L0_tierA_full: {
-    name: "完全体全脑皇 (重型)",
-    tagline: "完整 6,497 神经元超级果蝇全脑，极限挑战专用！",
-    badge: "完全体",
+    name: "Tier-A 大型回路",
+    tagline: "6,497 个节点，适合与轻量卡带对比。",
+    badge: "大型",
   },
 };
 
@@ -125,6 +125,14 @@ export const StudioApp: React.FC<Props> = ({
   const lastSelf = [...messages].reverse().find((m) => m.is_self)?.text;
   const autopilot = telemetry?.autopilot ?? status?.autopilot ?? false;
   const autoRescue = telemetry?.auto_rescue_guard ?? status?.auto_rescue_guard ?? false;
+  const perf = telemetry?.performance;
+  const guard = telemetry?.focus_guard_reason ?? "";
+  const warning = ({
+    capture_failed: "截图失败，请检查窗口或重新绑定",
+    frame_expired: "画面超过 100 ms，请缩小采集区域",
+    player_lost: "已丢失玩家，请重新点选角色",
+    menu_paused: "检测到菜单或静止画面",
+  } as Record<string, string>)[guard];
   const stopped = telemetry?.stop_latched ?? status?.stop_latched ?? false;
   const playstyle = telemetry?.playstyle ?? status?.playstyle ?? "showoff";
   const brainId = telemetry?.brain_id ?? status?.brain_id ?? "L2_slim2k_noMB";
@@ -365,6 +373,10 @@ export const StudioApp: React.FC<Props> = ({
               </button>
             </div>
 
+          {isRealGameMode && warning && <div role="status" className="text-xs text-amber-300">已暂停输入 · {warning}</div>}
+          {!!perf?.frames && <div className="text-[11px] text-slate-400 tabular-nums">
+            最近 {perf.frames} 帧 · 处理 P95 {perf.work_ms?.p95} ms · 周期 P95 {perf.period_ms?.p95} ms · 处理超时 {perf.over_budget} 帧
+          </div>}
           {stopped && <div role="status" className="text-xs text-amber-300">已急停 · 按 F8 恢复接管，或手动开启自动护航</div>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-950/80 border border-slate-800">

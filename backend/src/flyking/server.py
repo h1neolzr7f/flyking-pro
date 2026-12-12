@@ -184,6 +184,7 @@ class FlyKingRuntime:
         self._telemetry_task: asyncio.Task | None = None
         self._timings = deque(maxlen=1800)
         self._skipped_packets = 0
+        self._perf_snapshot = {}
         self.auto_deathbomb: bool = True     # Auto 1-frame Deathbomb (X-key) on unavoidable lethal frames!
         self.deathbomb_count: int = 0
         self.rescue_active: bool = False
@@ -271,6 +272,9 @@ class FlyKingRuntime:
                 self.adapter = self.registry.games[adapter_id]["cls"]()
             else:
                 raise KeyError(f"Unknown adapter_id: {adapter_id}")
+            self._timings.clear()
+            self._skipped_packets = 0
+            self._perf_snapshot = {}
             self.adapter_id = adapter_id
             self.adapter.start(config)
             self.brain.reset()
@@ -648,12 +652,15 @@ class FlyKingRuntime:
                 for i in range(b_arr.shape[0])
             ]
 
+            if self._frame_seq % 60 == 0:
+                self._perf_snapshot = self.performance()
             packet = {
                 "type": "telemetry",
+                "performance": self._perf_snapshot,
                 "frame": self._frame_seq,
                 "autopilot": self.autopilot,
-            "stop_latched": self.stop_latched,
-            "auto_rescue_guard": self.auto_rescue_guard,
+                "stop_latched": self.stop_latched,
+                "auto_rescue_guard": self.auto_rescue_guard,
                 "auto_deathbomb": self.auto_deathbomb,
                 "deathbomb_count": self.deathbomb_count,
                 "rescue_active": self.rescue_active,

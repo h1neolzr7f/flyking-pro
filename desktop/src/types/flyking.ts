@@ -41,6 +41,7 @@ export interface HighlightClip {
 export interface TelemetryPacket {
   type: "telemetry";
   frame: number;
+  performance?: {frames?: number; work_ms?: {p95?: number}; period_ms?: {p95?: number}; over_budget?: number};
   autopilot: boolean;
   stop_latched?: boolean;
   auto_rescue_guard?: boolean;

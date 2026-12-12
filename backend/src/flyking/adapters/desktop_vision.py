@@ -21,6 +21,7 @@ import io
 import math
 import platform
 import time
+import threading
 import weakref
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -258,6 +259,9 @@ class SafeKeyboardDriver:
         self.auto_focus = auto_focus
         self.enabled = enabled
         self._pressed: set[str] = set()
+        self._input_lock = threading.RLock()
+        self._deadline = 0.0
+        self._watching = False
         self._win_sender: _Win32ScanCodeSender | None = None
         self._pynput_kb = None
         self._pynput_special: dict[str, Any] = {}
@@ -305,6 +309,28 @@ class SafeKeyboardDriver:
                 pass
 
     def apply(self, action: ControlAction, menu_paused: bool = False) -> dict[str, bool]:
+        with self._input_lock:
+            if self.enabled:
+                self._deadline = time.monotonic() + 0.250
+                if not self._watching:
+                    worker = threading.Thread(target=self._watch_input, daemon=True, name="input-watch")
+                    worker.start()
+                    self._watching = True
+            return self._apply_locked(action, menu_paused)
+
+    def _watch_input(self) -> None:
+        # Independent of the asyncio loop, including stalled capture/inference.
+        while True:
+            with self._input_lock:
+                remaining = self._deadline - time.monotonic()
+                if remaining <= 0:
+                    self._watching = False
+                    if self._deadline:
+                        self.release_all()
+                    return
+            time.sleep(remaining)
+
+    def _apply_locked(self, action: ControlAction, menu_paused: bool) -> dict[str, bool]:
         desired = {
             "left": (not menu_paused) and action.move_x < -0.25,
             "right": (not menu_paused) and action.move_x > 0.25,
@@ -336,11 +362,13 @@ class SafeKeyboardDriver:
         return desired
 
     def release_all(self) -> None:
-        if self._gamepad is not None:
-            self._gamepad.release_all()
-        for key_name in list(self._pressed):
-            self._release_key(key_name)
-        self._pressed.clear()
+        with self._input_lock:
+            self._deadline = 0.0
+            if self._gamepad is not None:
+                self._gamepad.release_all()
+            for key_name in list(self._pressed):
+                self._release_key(key_name)
+            self._pressed.clear()
 
 
 class PureNumpyBulletTracker:

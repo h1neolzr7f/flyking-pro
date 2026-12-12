@@ -104,3 +104,19 @@ def test_control_independent_of_checkpoint_values(tmp_path):
     a.inject_stimulus("central")
     a.reset()
     assert not a._stim_ttl and not a._stim_vec.any()
+
+
+def test_watchdog_releases_without_event_loop():
+    import threading
+
+    driver = vision.SafeKeyboardDriver(enabled=False)
+    driver.enabled = True
+    driver._win_sender = Mock()
+    released = threading.Event()
+    driver._press_key = Mock()
+    driver._release_key = lambda key: released.set()
+    driver.apply(ControlAction(1, 0, False, False))
+    driver._press_key.assert_called()
+    assert released.wait(2)
+    with driver._input_lock:
+        assert not driver._pressed and not driver._watching
