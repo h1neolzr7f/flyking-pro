@@ -1,0 +1,39 @@
+# Python & Virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+backend/build/
+backend/dist/
+backend/*.spec
+
+# Node / Electron / Frontend builds
+node_modules/
+desktop/dist/
+desktop/release/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Runtime generated media & caches (created dynamically in userData / dev dir)
+assets/highlights/*
+!assets/highlights/.gitkeep
+assets/tts_cache/*
+!assets/tts_cache/.gitkeep
+
+# Old intermediate QA snapshots (keep only showcase v4/v5 previews)
+assets/preview_overlay_live.png
+assets/preview_realgame_home.png
+assets/preview_stage8_phantasm.png
+assets/preview_studio_live.png
+assets/preview_v2_*.png
+assets/preview_v3_*.png
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.vscode/
+.idea/

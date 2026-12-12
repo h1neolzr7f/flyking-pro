@@ -1,0 +1,80 @@
+{
+  "name": "flyking-pro-desktop",
+  "version": "1.0.0",
+  "description": "FlyKing Pro - 超级果蝇电玩高手 (Pure MaleCNS Connectome Autonomous Copilot + Transparent HUD Overlay)",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5173",
+    "electron:start": "electron .",
+    "electron:pack:dir": "vite build && electron-builder --dir",
+    "electron:pack:win": "vite build && electron-builder --win nsis",
+    "electron:pack:linux": "vite build && electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "com.flyking.pro.danmaku",
+    "productName": "FlyKing Pro 超级果蝇电玩高手",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend",
+        "to": "backend",
+        "filter": [
+          "**/*",
+          "!.venv/**",
+          "!**/__pycache__/**"
+        ]
+      },
+      {
+        "from": "../assets",
+        "to": "assets",
+        "filter": [
+          "connectome/**",
+          "brains/**",
+          "art/**"
+        ]
+      },
+      {
+        "from": "../plugins",
+        "to": "plugins"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game"
+    }
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "electron": "^34.0.0",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5"
+  }
+}

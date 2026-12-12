@@ -1,0 +1,94 @@
+# FlyKing Pro · 超级果蝇电玩高手 🪰⚡
+
+> **纯真实 Janelia MaleCNS 果蝇神经连接组驱动 · 60Hz 零外挂接管你自己的 PC 游戏 · 原版级 3D Three.js 桌面活蝇 & 23,000 胞体蝴蝶全脑 · 纯正「嗡嗡嗡」标点情绪语 · 透明桌面悬浮小插件 · 开放插件 SDK**
+
+![FlyKing Pro Studio Commander](assets/preview_v5_buzz_gold_banana.png)
+![FlyKing Pro Transparent Desktop Overlay](assets/preview_v4_webgl_overlay.png)
+
+---
+
+## 核心亮点
+
+1. **接管玩家自己的真游戏（零内存修改 · 绿色视觉代打）**
+   - 自动扫描电脑里打开的真游戏窗口（内置 12 款《东方红魔乡/妖妖梦/永夜抄》《吸血鬼幸存者》《土豆兄弟》《以撒》《挺进地牢》《4399 网页弹幕》等配置，也支持任意 PC/网页游戏鼠标拉框选区 + 点选主角锁色）。
+   - **安全级输入驱动**：Windows 原生 `SendInput` 硬件扫描码（直通 DX8/DX9 东方 DirectInput）+ 可选 360° Xbox 虚拟手柄（`vgamepad`）+ 严格前台焦点锁（切出游戏或弹窗瞬间释放全部按键，`F9` 急停，绝不卡键）。
+   - **高精视觉引擎**：`PER_MONITOR_AWARE_V2` 纯客户区截屏 + 2× 质心弹幕追踪 + **连续 Boss 激光束离散识别** + 时序背景消除 + 菜单静止自动停火 + 可选 `plugins/models/*.onnx` 神经检测器挂钩。
+   - **离线 8 关全流派试炼场**：没开游戏也可直接在内置 8 关 Boss 试炼场体验（支持手操 + `F8` 召唤果蝇王丝血救场 + 一键切换 **`👁️ 复眼视角`**）。
+
+2. **原版级 3D WebGL 真蝇沉浸系统（融合 MIT `desktop-fly` 3D 引擎 + CC BY 4.0 MaleCNS 全脑）**
+   - 🧠 **23,000 真实电镜胞体 3D 蝴蝶全脑 (`GlassBrainWidget`)**：直接提取官方 **Janelia/Google MaleCNS v1.0（CC BY 4.0）** 23,000 个纯脑部真实 3D EM 胞体坐标，采用 Three.js `AdditiveBlending` 点云 + 56 槽白炽 3D 神经闪光球池 + 黄金巨纤维逃逸神经 `DNp01` + 3D `Raycaster` 点击任意脑区注入电流 + 底部神经脉冲光栅（左脑蓝/右脑橙 + 转向差黄线）。
+   - 🪰 **3D 写实六足活蝇桌宠 & 全桌面自由爬行 (`FreeRoamDesktopFlyLayer`)**：完整移植 `DenisSergeevitch/desktop-fly`（MIT）Three.js 六足写实果蝇模型、条纹腹部贴图、三角步态与 `PCFSoftShadowMap` 软阴影，支持 **4 套 3D PBR 皮肤实时切换**（野生真蝇 / 黄金弹幕皇 / 红魔猩红蝇 / 机甲霓虹蝇）、**鼠标靠近惊飞（`LC4/DNp01` 联动）**、**窗口边缘落脚巡逻**、**`🍌 喂香蕉糖水`（微距特写伸口器舔 3D 香蕉）**、**`🧼 搓脸理毛`**、达成 `SS/SSS` 自动佩戴 **3D 黄金卡米那墨镜**，以及真游戏代打 **`⚡ 省电`** 30fps 核显节流。
+   - 🐝 **纯正「嗡嗡嗡」标点情绪语 + Web Audio 标点韵律嗡鸣合成**：果蝇本体只用纯正「嗡嗡嗡」与丰富标点表达情绪（如得意 `嗡——！！嗡嗡~♡`、受惊 `嗡！？嗡嗡嗡！！！⚡`、理毛 `嗡… 嗡~。`），内置 3 套人设标点风格（156 条纯嗡语）与实时标点韵律嗡鸣合成器，搭配人类/观众蝇弹幕直播间充当「嘴替翻译」，喜剧反差拉满！
+   - 👁️ **六角蜂窝复眼雷达 + 双模式复眼 POV 滤镜 + 生物声学引擎**：真实六边形小眼阵列雷达、真游戏/沙盒一键切换六边形复眼视角，以及可开关的 195–248Hz 动态振翅与膜片钳脑电点击音。
+
+3. **三大加冕纯 MaleCNS 果蝇王大脑卡带（Dale 定律 `0` 翻转，零 GPU/JAX 依赖，CPU 单核 `<2ms` 跑满 60Hz）**
+   - **`L2_slim2k_noMB`（全能王者 · 1,131N / 11,814 突触 / 56 DN）**：8 关 Boss Rush 100% 1CC / 60% 零伤 LNN，原生未改 TH06 JS 零样本 85% 无伤。
+   - **`L1_slim2k_mb`（蘑菇体学霸 · 2,000N / 25,346 突触 / 56 DN）**：TH06 T2-30s 98.0% 最高无伤、Style SSS 94.0。
+   - **`L0_tierA_full`（完整全脑皇 · 6,497N / 305,852 突触 / 161 DN）**：完整 Tier-A MaleCNS 视觉-降维连接组。
+
+4. **自动/手动 `F6` 导出带「嗡嗡嗡」+ SSS 音轨的高光 MP4 & GIF**
+   - 达成 `STYLE SSS`、极限擦弹、Boss 击破或按下 `F6` 自动导出带 **44.1kHz 立体声真蝇嗡鸣与街机和弦 AAC 音轨** 的 H.264 MP4 与轻量 GIF。
+
+---
+
+## 快速启动
+
+### 1. Linux / macOS 一键启动
+```bash
+git clone https://github.com/h1neolzr7f/flyking-pro.git
+cd flyking-pro
+./start.sh
+# 浏览器打开 http://127.0.0.1:8765/              (Studio 电竞指挥台)
+# 或打开     http://127.0.0.1:8765/?mode=overlay (透明桌面悬浮窗)
+```
+
+### 2. Windows 一键启动 / 商业双窗口 Electron 桌面端
+```bat
+start_win.bat
+```
+```bash
+# 或以 Electron 透明双窗口运行（带全局热键 F6/F7/F8/F9/F10 与防自截保护）
+cd desktop
+pnpm install
+node node_modules/electron/install.js
+pnpm build && pnpm electron:start
+```
+
+### 3. 打包成 Windows 零依赖独立安装器 (`FlyKingPro_Setup.exe`)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/build_windows_bundle.ps1
+```
+
+---
+
+## 全局快捷键
+
+| 快捷键 | 功能 |
+|---|---|
+| `F8` | **一键丝血救场 / 果蝇代打接管**（再按交还玩家操控） |
+| `F7` | 循环切换流派（👑装逼擦弹 → 🧘零伤禅意 → 🔥丝血救场） |
+| `F6` | 立即抓拍带真蝇嗡嗡音轨的高光 **MP4 + GIF** |
+| `F9` | **紧急停机**（立刻释放全部虚拟按键并切回人工） |
+| `F10` | 显示 / 隐藏无边框透明桌面悬浮窗（内置防自截保护） |
+
+---
+
+## 开放插件 SDK（`plugins/` 热插拔）
+
+- `plugins/games/*.py`：继承 `flyking.plugins_sdk.base.GameAdapter` 即可接入任意新游戏。
+- `plugins/voices/*.json`：新增自定义果蝇嗡嗡语人设与标点风格。
+- `plugins/models/*.onnx`：放入轻量 YOLOv8/Nano ONNX 模型自动增强复杂背景弹幕识别。
+- `plugins/brains/*.json`：挂载社区训练的全新连接组 `.npz` 大脑卡带。
+
+## 自动化测试
+
+```bash
+cd backend && PYTHONPATH=src .venv/bin/pytest -v tests/test_flyking_e2e.py
+cd desktop && pnpm build
+```
+
+## 开源协议与致谢
+
+- 本项目源代码采用 **[MIT License](LICENSE)** 开源。
+- 3D Three.js 写实果蝇模型、六足运动学与 WebGL 3D 全脑点云渲染架构移植并致谢 **[`DenisSergeevitch/desktop-fly`](https://github.com/DenisSergeevitch/desktop-fly)**（MIT License）。
+- 全部果蝇连接组与 23,000 全脑 3D 电镜胞体坐标均源自官方 **[Janelia / Google MaleCNS v1.0](https://male-cns.janelia.org/download/)**（**CC BY 4.0** 商业友好许可，未混入任何 CC BY-NC 数据）。详见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。

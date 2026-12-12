@@ -1,0 +1,41 @@
+{
+  "id": "default_hud_pack",
+  "name": "FlyKing 旗舰悬浮小插件包",
+  "widgets": [
+    {
+      "id": "fly_pet",
+      "name": "全息振翅真蝇桌宠",
+      "description": "随速度高频振翅、擦弹戴墨镜喷电火花、险境炸毛，支持 4 套赛博皮肤。",
+      "enabled": true,
+      "anchor": "top-left"
+    },
+    {
+      "id": "compound_radar",
+      "name": "LPLC2+LC4 生物复眼雷达",
+      "description": "实时透视 7x7 中央凹危险小眼阵、16x16 全局视网膜热图与 17 扇区安全射线。",
+      "enabled": true,
+      "anchor": "top-right"
+    },
+    {
+      "id": "style_meter",
+      "name": "鬼泣式 STYLE D-SSS 动态连段条",
+      "description": "实时计算擦弹连击、顺滑度、Boss 锁头率并触发升阶爆燃特效与音效。",
+      "enabled": true,
+      "anchor": "top-right"
+    },
+    {
+      "id": "swarm_chat",
+      "name": "本蝇嘴炮 + 8 只蝇友弹幕直播间",
+      "description": "果蝇本蝇高情商情绪语音气泡 + 其余连接组蝇友实时围观刷屏起哄。",
+      "enabled": true,
+      "anchor": "bottom-right"
+    },
+    {
+      "id": "tactical_pill",
+      "name": "极速战术控制丸",
+      "description": "一键 F8 丝血救场接管、F7 切流派、F6 抓拍高光、实时延迟与 Dale 绿灯。",
+      "enabled": true,
+      "anchor": "bottom-left"
+    }
+  ]
+}
