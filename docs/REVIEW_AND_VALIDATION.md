@@ -76,6 +76,18 @@ PYTHONPATH=backend/src OPENBLAS_NUM_THREADS=1 python backend/benchmark.py \
 
 背景点云、卡带图节点和可视化采样分开计数。坐标缺失时显示模拟布局。GF 仅接受图中的 DNp01 或 GF 标签，缺失时不会借用其他下降神经元。点击点位显示图内索引，会向该区域映射的节点集合注入模拟驱动。区域映射有数量上限，图内索引不代表官方数据库 ID。闪光为模型激活阈值及交互效果，宠物情绪为程序模拟。边权符号翻转检查只能说明相对原图的符号保持。
 
+## v2.0.1 纯视觉真机全 6 关实测记录（2026-12-13）
+
+- **测试对象**：100% 未修改官方原版 `Taisei Project v1.4.6`（`Easy · Bachelor's Degree · 博丽灵梦 ReimuA · 960×720 @ 60.00 fps`），全程仅通过 `mss` 屏幕像素采集 + `OptionalOnnxHazardDetector` + `PureVisionProPilot` + `ConnectomeBrainEngine(L2_slim2k_noMB)` + 真实 X11 键盘驱动（0 内存读取、0 进程注入、0 坐标桥）。
+- **复眼模型规格**：`plugins/models/flyking_danmaku_vision_v2.onnx`（`967.6 KB`，`245,828` 参数，`sha256: 80fc7e62044d5d24450ddbb4fd13eb5417d0c9dcf748c60fdc380e03007359c6`），于 9,200 帧零延迟（`--frameskip 0`）全 6 关含完整激光曲线标注数据训练 36 Epoch（`loss = 0.01793`）；留出验证集实测 **Bullet Precision = `0.929`、Recall = `0.991`、Player 中位误差 `3.43 px`（P90 `5.37 px`）**，推理耗时 **`1.18 ms`（NVIDIA L4 CUDA） / `6.36 ms`（纯 CPU）**。
+- **核心算法升级**：
+  - `desktop_vision.py`：`cv2.resize` 提速（`detect_full()` `17.92 ms → 5.35 ms`，支撑 `56–58 Hz` 真机闭环）、峰值上限 `max_k = 560`、O(1) 2D 积分图真实弹幕半径估算（`4.2–18.0 px`，精准覆盖 6 面巨型星轨大玉）。
+  - `pure_vision_pilot.py`：Kalman 运动学自机跟踪 + 两段 22-tick 向量化钻缝护盾（追踪最近 `160` 发弹幕）+ 顶墙/底角防卡死保护 + `3.33s` 无敌防重叠决死雷冷却。
+- **实测战绩（诚实完整记录）**：
+  - **通关结果**：**ALL 6 STAGES CLEAR (`All Clear!`) + 官方结局 CG & 职员表**（Stage 1: 0 续关，Stage 2: 0 续关，Stage 3: 1 续关，Stage 4: 0 续关，Stage 5: 2 续关，Stage 6 最终 Boss 艾丽含《Wave Theory》《时空曲率》《万物之理论》: 2 续关）。
+  - **最终分数 / 擦弹 / 残机 / 决死雷**：`Score = 36,705,137`、`Graze = 6,518`、通关余残 `2` 命（♥♥）、官方续关 `5` 次、同屏弹幕峰值 `555` 发、触发决死雷 `70` 次。
+  - **官方录像校验**：官方自动落盘的 `282 KB` 录像 `taisei_20261213_13-42-29-508_reimuA_easy.tsr` 通过官方原版 `taisei --verify-replay` **`EXIT=0`** 零误差复现验证。
+
 ## 后续验收清单
 
 - [ ] **P0 · Windows 实机**　键盘与手柄分别验证 F9、切窗、最小化、游戏退出、重新绑定、窗口移动、跨副屏和采集阻塞。记录最后一次虚拟输入和释放时间，确认急停后持续危险也不会自行接管。

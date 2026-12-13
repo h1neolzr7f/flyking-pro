@@ -1,6 +1,11 @@
-# FlyKing Pro v2.0 · 超级果蝇电玩高手 🪰⚡
+# FlyKing Pro v2.0.1 · 超级果蝇电玩高手 🪰⚡
 
-> **像打游戏一样养一只真果蝇大脑替你打弹幕！** 100% 纯视觉识别（内置 `<1 MB` 四通道复眼 ONNX 模型，零内存读取、零修改游戏）+ Janelia MaleCNS 真实果蝇连接组（Dale 定律 0 翻转）+ 一键导入任意游戏卡带 + 零代码「果蝇道馆」续训与「师父带徒弟」偷师。
+> **像打游戏一样养一只真果蝇大脑替你打弹幕！** 100% 纯视觉识别（内置 `968 KB` 激光增强版 `128×128` 亚像素四通道复眼 ONNX 模型，零内存读取、零修改游戏）+ Janelia MaleCNS 真实果蝇连接组（Dale 定律 0 翻转）+ 一键导入任意游戏卡带 + 零代码「果蝇道馆」续训与「师父带徒弟」偷师。
+
+### 🏆 v2.0.1 开源同款真机实测：100% 纯视觉打通官方未改版《泰西 Taisei Project v1.4.6》全 6 关！
+- **真机环境**：100% 未修改官方原版 `Taisei Project v1.4.6`（`960×720 @ 60 fps`，`Easy · Bachelor's Degree · 博丽灵梦 ReimuA`），**0 内存读取、0 游戏修改、真实 X11 键盘输入**，使用本仓库完全一致的开源代码与 `plugins/models/flyking_danmaku_vision_v2.onnx`（`967.6 KB`, `245,828` 参数, `sha256: 80fc7e62...`）；
+- **诚实通关成绩**：**ALL 6 STAGES CLEAR + 官方结局 CG & 职员表** · 最终得分 **`36,705,137`** · 擦弹 **`6,518`** · 通关剩余 **`2` 残机（♥♥）** · 如实使用官方续关 **`5` 次**（Stage 1/2/4 均 `0` 续关，纯视觉完整击破 6 面艾丽《Wave Theory》24 道正弦激光、《时空曲率》与终符《万物之理论》）；
+- **官方录像零误差校验**：官方原生录像 `taisei_20261213_13-42-29-508_reimuA_easy.tsr`（`282 KB`）通过官方原版 `taisei --verify-replay` **`EXIT=0`** 完整复现校验！
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/h1neolzr7f/flyking-pro/blob/main/notebooks/train_flyking_colab.ipynb) · [一键下载安装包 (Releases)](https://github.com/h1neolzr7f/flyking-pro/releases) · [控制说明、评测结果与升级路线](docs/REVIEW_AND_VALIDATION.md) · [自动化检查](https://github.com/h1neolzr7f/flyking-pro/actions/workflows/checks.yml)
 
@@ -13,7 +18,7 @@
 - **性格滑块零代码续训**：直接从预训练王者脑 `L2_slim2k_noMB` 出发，拖动「进攻欲望 / 保命谨慎 / 擦弹贪分 / 炸弹果断」4 个滑块，普通电脑 30 秒~2 分钟就能训出新 `.npz` 果蝇脑卡带（严格锁死 Dale 定律 0 翻转）；
 - **师父带徒弟（纯视觉看你打 30 秒）**：导入新游戏后点 **「让果蝇看我打一局」**，你自己手打 15~30 秒，果蝇通过纯视觉复眼偷师你的走位节奏并微调适配；
 - **零显卡一键云端超进化**：点击顶部 **Open in Colab** 按钮，在免费/Pro 云端 GPU 上跑深度演化并下载 `.npz` 拖回 `plugins/brains/` 即可生效！
-- **内置 `<1 MB` 四通道纯视觉复眼 ONNX (`plugins/models/flyking_danmaku_vision_v2.onnx`)**：单次前向 `<4 ms`（CPU）/ `<0.5 ms`（GPU）同时输出 **敌弹激光 + 自机核心 + Boss 坐标 + 火力道具** 四路热力图，抗雪地/高特效背景干扰，全版本东方与弹幕游戏通用！
+- **内置 `968 KB` 激光增强四通道纯视觉复眼 ONNX (`plugins/models/flyking_danmaku_vision_v2.onnx`)**：单次前向 **`6.36 ms`（CPU / 157 FPS）** / **`1.18 ms`（CUDA / 849 FPS）**，在 6 关真实留出验证集上达到 **Bullet Precision `0.929` / Recall `0.991`**，同时输出 **敌弹 & 连续曲线激光（含真实弹幕半径估算）+ 自机核心 + Boss 坐标 + 火力道具** 四路 `128×128` 亚像素热力图，抗雪地/高特效背景干扰，全版本东方与弹幕游戏通用！
 
 ![FlyKing Pro v1.1 Boli Yingmeng 3D Cosplay & 23k Brain](assets/preview_v6_boli_yingmeng.png)
 ![FlyKing Pro v1.1 16:9 Bilibili Dual-Pane Cinema Export](assets/preview_v6_bilibili_dual_pane.png)

@@ -40,6 +40,7 @@ from .adapters.window_detector import (
 )
 from .core.brain_engine import BUILTIN_BRAINS, ConnectomeBrainEngine, PlayStyle
 from .core.paths import get_dist_dir, get_highlights_dir, get_tts_cache_dir
+from .core.pure_vision_pilot import PureVisionProPilot
 from .core.trainer import FlyGymTrainer
 from .highlights.recorder import HighlightRecorder, render_arena_snapshot
 from .plugins_sdk.base import ControlAction, GameAdapter
@@ -204,6 +205,7 @@ class FlyKingRuntime:
         }
         self.brain_id = "L2_slim2k_noMB"
         self.brain = self._load_brain(self.brain_id)
+        self.pv_pilot = PureVisionProPilot(self.brain)
 
         # Primary mode: Real PC Game Auto-Detect & Takeover (starts safe: autopilot=False!)
         self.adapter_id = DesktopVisionAdapter.plugin_id
@@ -504,12 +506,29 @@ class FlyKingRuntime:
             self._frame_seq += 1
             desktop = self.adapter if isinstance(self.adapter, DesktopVisionAdapter) else None
             p = desktop.observe() if desktop else self.last_perception
-            dec = self.brain.step(
-                p.px, p.py, p.bx, p.by, p.bullets,
-                arena_w=p.arena_w, arena_h=p.arena_h,
-                playstyle=self.playstyle,
-                auto_deathbomb=self.auto_deathbomb,
-            )
+            if desktop is not None and self.playstyle == "aggro_elbow" and not self.brain.untrained:
+                self.pv_pilot.brain = self.brain
+                self.pv_pilot.pf_w = max(160.0, float(p.arena_w))
+                self.pv_pilot.pf_h = max(160.0, float(p.arena_h))
+                pv_out = self.pv_pilot.step(
+                    (p.px, p.py, 1.0),
+                    (p.bx, p.by, 1.0),
+                    p.bullets[:, :2] if p.bullets.shape[0] > 0 else p.bullets.reshape(0, 2),
+                    allow_bomb=self.auto_deathbomb,
+                    bullet_radii=p.bullets[:, 4] if p.bullets.shape[0] > 0 and p.bullets.shape[1] >= 5 else None,
+                )
+                dec = pv_out.decision
+                dec.move_x = pv_out.move_x
+                dec.move_y = pv_out.move_y
+                dec.focus = pv_out.focus
+                dec.bomb = pv_out.bomb
+            else:
+                dec = self.brain.step(
+                    p.px, p.py, p.bx, p.by, p.bullets,
+                    arena_w=p.arena_w, arena_h=p.arena_h,
+                    playstyle=self.playstyle,
+                    auto_deathbomb=self.auto_deathbomb,
+                )
 
             # Automatic Anti-Death Guardian: if manual play is about to get hit -> auto clutch rescue!
             is_desktop = isinstance(self.adapter, DesktopVisionAdapter)
