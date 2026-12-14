@@ -84,9 +84,11 @@ jobs:
             exit 0
           fi
           # A version bump on main is an explicit release request.
-          if [[ ! -f portable-release.txt ]] || git diff --quiet "$BEFORE_SHA" "$GITHUB_SHA" -- portable-release.txt; then
+          if [[ ! -f portable-release.txt ]]; then
             exit 0
           fi
+          changed="$(git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" -- portable-release.txt)"
+          [[ -n "$changed" ]] || exit 0
           version="$(cat portable-release.txt)"
           [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid portable release version"; exit 1; }
           if git show-ref --verify --quiet "refs/tags/$version"; then

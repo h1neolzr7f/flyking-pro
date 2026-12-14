@@ -31,6 +31,11 @@ def main():
                          "plugins/models/flyking_danmaku_vision_v2.onnx"]:
             if not (root / required).is_file():
                 raise SystemExit(f"Missing from archive: {required}")
+        if not (root / "licenses").is_dir():
+            raise SystemExit("Missing dependency notices")
+        ffmpeg = root / "runtime" / "flyking-backend" / "_internal" / "imageio_ffmpeg" / "binaries"
+        if any(ffmpeg.glob("ffmpeg-*")):
+            raise SystemExit("Unexpected bundled FFmpeg executable")
         if windows != (os.name == "nt"):
             print("Archive layout OK; runtime launch requires the target OS.")
             return

@@ -10,7 +10,7 @@
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/h1neolzr7f/flyking-pro/blob/main/notebooks/train_flyking_colab.ipynb) · [一键下载安装包 (Releases)](https://github.com/h1neolzr7f/flyking-pro/releases) · [控制说明、评测结果与升级路线](docs/REVIEW_AND_VALIDATION.md) · [自动化检查](https://github.com/h1neolzr7f/flyking-pro/actions/workflows/checks.yml)
 
 ### 🎮 小白 3 步开玩（零代码、零命令行）
-1. **下载解压即玩**：在 [GitHub Releases](https://github.com/h1neolzr7f/flyking-pro/releases) 下载 `FlyKingPro-Win64-Portable.zip`（或 Linux x64 包），完整解压后运行 `start_win.bat` / `./start.sh`，默认用浏览器打开大厅。新版便携包自带后端，不需要安装 Python、Node.js 或 Electron；旧 v2.0.0 包不具备此功能。Linux 便携包以 Ubuntu 22.04 x64 为构建基线。
+1. **下载解压即玩**：在 [GitHub Releases](https://github.com/h1neolzr7f/flyking-pro/releases) 下载 `FlyKingPro-Win64-Portable.zip`（或 Linux x64 包），完整解压后运行 `start_win.bat` / `./start.sh`，默认用浏览器打开大厅。新版便携包自带后端，不需要安装 Python、Node.js 或 Electron；旧 v2.0.0 包不具备此功能。Linux 便携包以 Ubuntu 22.04 x64 为构建基线，接管真实游戏需 X11。便携包不附带 FFmpeg；如需导出 MP4，请安装 FFmpeg 并加入 PATH。
 2. **插游戏卡带**：打开你电脑里任意东方（TH06–TH19 / 泰西）、街机弹幕或肉鸽游戏 → 点 **「扫描并锁定我的游戏」**（冷门新游戏只需框一下画面 + 点一下主角，一键存成可分享的 `.json` 游戏卡带）；
 3. **启停果蝇**：选好皮肤和打法后，通过大厅按钮启停。`F8` / `F9` 在浏览器大厅有焦点时可用；切回游戏后用这两个全局快捷键需运行 Electron 桌面端。
 
