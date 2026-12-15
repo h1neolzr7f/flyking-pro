@@ -18,7 +18,7 @@
 - **性格滑块零代码续训**：直接从预训练王者脑 `L2_slim2k_noMB` 出发，拖动「进攻欲望 / 保命谨慎 / 擦弹贪分 / 炸弹果断」4 个滑块，普通电脑 30 秒~2 分钟就能训出新 `.npz` 果蝇脑卡带（严格锁死 Dale 定律 0 翻转）；
 - **师父带徒弟（纯视觉看你打 30 秒）**：导入新游戏后点 **「让果蝇看我打一局」**，你自己手打 15~30 秒，果蝇通过纯视觉复眼偷师你的走位节奏并微调适配；
 - **零显卡一键云端超进化**：点击顶部 **Open in Colab** 按钮，在免费/Pro 云端 GPU 上跑深度演化并下载 `.npz` 拖回 `plugins/brains/` 即可生效！
-- **内置 `968 KB` 激光增强四通道纯视觉复眼 ONNX (`plugins/models/flyking_danmaku_vision_v2.onnx`)**：单次前向 **`6.36 ms`（CPU / 157 FPS）** / **`1.18 ms`（CUDA / 849 FPS）**，在 6 关真实留出验证集上达到 **Bullet Precision `0.929` / Recall `0.991`**，同时输出 **敌弹 & 连续曲线激光（含真实弹幕半径估算）+ 自机核心 + Boss 坐标 + 火力道具** 四路 `128×128` 亚像素热力图，抗雪地/高特效背景干扰，全版本东方与弹幕游戏通用！
+- **内置 `968 KB` 激光增强四通道纯视觉复眼 ONNX (`plugins/models/flyking_danmaku_vision_v2.onnx`)**：单次前向 **`6.36 ms`（CPU / 157 FPS）** / **`1.18 ms`（CUDA / 849 FPS）**，在 6 关真实留出训练评估汇总上报告 **Bullet Precision `0.929` / Recall `0.991`**（注：此为离线训练留出评估汇总值，仓库未随包附带逐帧验证集原始 JSON），同时输出 **敌弹 & 连续曲线激光（含真实弹幕半径估算）+ 自机核心 + Boss 坐标 + 火力道具** 四路 `128×128` 亚像素热力图，抗雪地/高特效背景干扰，全版本东方与弹幕游戏通用！
 
 ![FlyKing Pro v1.1 Boli Yingmeng 3D Cosplay & 23k Brain](assets/preview_v6_boli_yingmeng.png)
 ![FlyKing Pro v1.1 16:9 Bilibili Dual-Pane Cinema Export](assets/preview_v6_bilibili_dual_pane.png)
@@ -56,7 +56,18 @@
    | L0_tierA_full | 6,497 | 305,852 | 161 | Tier-A 大型子图 |
    | C0_dumb_fly | 1,131 | 11,814 | 56 | L2 固定增益与随机读出 |
 
-   23,000 个背景胞体用于展示。卡带节点数、渲染采样数和刺激目标数分别统计。缺失原始坐标时标明模拟布局。推理时保留原边权符号，训练策略的成绩见上方评测记录。
+   23,000 个背景胞体用于展示。卡带节点数、渲染采样数和刺激目标数分别统计。缺失原始坐标时标明模拟布局。推理时保留原边权符号。
+
+   **离线试炼场同种子配对统计（[`docs/arena-l2.jsonl`](docs/arena-l2.jsonl)，`n=10` 种子 `90009..90018`，0 重复配对，V2.0 配对 Bootstrap 95% CI）**：
+   - **对照 6 组弱基线/消融对照**（`geometry` / `stateless` / `no_feedback` / `feedforward_dag` / `fixed_random_readout` / `zero_synapses`）：`trained` 均以 `10/10 vs 0/10` 通关显著胜出（`p = 0.001`）。
+   - **对照 6 行规则强几何基线 `geometry_aimed`**：
+     - 通关率 `clear`：`10/10 vs 10/10`（`p = 1.000`，`INCONCLUSIVE`）
+     - 平均受击 `hits`：`0.30 vs 0.60`（`Δ = -0.30`，95% CI `[-0.80, +0.20]`，`p = 0.281`，`INCONCLUSIVE`）
+     - 无伤通关 `no_hit`：`7/10 vs 5/10`（`Δ = +0.20`，95% CI `[-0.20, +0.60]`，`p = 0.372`，`INCONCLUSIVE`）
+     - 平均擦弹 `grazes`：`515.1 vs 392.2`（`Δ = +122.9`，95% CI `[+91.5, +153.2]`，`p = 0.001`，`PROMOTED`）
+     - 通关帧数 `frames`：`5093.1 vs 5320.2`（`Δ = -227.1` 更快，95% CI `[-385.1, -76.7]`，`p = 0.003`，`PROMOTED`）
+
+     完整消融表与归因边界见 [docs/REVIEW_AND_VALIDATION.md](docs/REVIEW_AND_VALIDATION.md)。
 
 4. **自动/手动 `F6` 一键直出 16:9 B站双屏大片 MP4 & GIF**
    - 自动合成 **854×480 (16:9) 双栏分屏**（左：全脑神经热点 + 8×8 复眼雷达 + 16 方向预测罗盘 + Style & 嗡嗡语字幕｜右：实战游戏画面），并混入 **44.1kHz 立体声真蝇嗡鸣与街机和弦 AAC 音轨**，导出直接可发 B 站 / 抖音！

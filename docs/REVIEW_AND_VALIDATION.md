@@ -68,8 +68,15 @@ PYTHONPATH=backend/src OPENBLAS_NUM_THREADS=1 python backend/benchmark.py \
 
 **关键读数与边界**：
 
-1. **真实递归与状态依赖（推理期）**：在保持 56/56 DN 全部前馈连通的前提下，清空跨帧膜电位（`stateless`）、仅删去 4.5% 共 537 条反向反馈边（`no_feedback`）或删去全部侧向/反馈边（`feedforward_dag`），通关率均由 10/10 跌至 0/10，且行为明显区别于原地站桩的 `zero_synapses`（335 帧固定击坠）。这表明当前训练好的检查点在推理期高度依赖跨帧膜电位与反馈回路；但**推理期直接清状态/删边必然引入隐状态分布偏移，不能替代固定预算下的重训对照**。
-2. **强几何基线揭示特征贡献**：`geometry_aimed` 仅在 `extract_eye` 已算好的 `sector_clearance` 上叠加 6 行 Boss 对齐规则，即可实现 **10/10 通关、5/10 无伤**，且决策 P95 仅 ~0.39 ms。配对比较 10 个种子，`trained` 相比 `geometry_aimed` 平均少受击 0.30 次/局（逐局差 `[+1, -2, 0, -1, 0, 0, -1, 0, 0, 0]`）、快 227.1 帧、多 122.9 次擦弹，但在当前试炼场上优势有限。这说明 `extract_eye` 手工几何安全通道已承担了相当一部分避弹能力；要严谨证明连接组拓扑本身的独立贡献，后续必须在**剥离 `sector_clearance` 通道或使用更难的留出关卡**上重训对照。
+1. **真实递归与状态依赖（推理期）**：在保持 56/56 DN 全部前馈连通的前提下，清空跨帧膜电位（`stateless`）、仅删去 4.5% 共 537 条反向反馈边（`no_feedback`）或删去全部侧向/反馈边（`feedforward_dag`），以及 `geometry` / `fixed_random_readout` / `zero_synapses` 共 **6 组弱基线/消融对照**，通关率均由 `10/10` 跌至 `0/10`（V2.0 配对 Bootstrap 全部 **`p = 0.001`**），且消融行为明显区别于原地站桩的 `zero_synapses`（335 帧固定击坠）。这表明当前训练好的检查点在推理期高度依赖跨帧膜电位与反馈回路；但**推理期直接清状态/删边必然引入隐状态分布偏移，不能替代固定预算下的重训对照**。
+2. **强几何基线揭示特征贡献（V2.0 配对 Bootstrap，`n=10` 种子 `90009..90018`，0 重复配对）**：`geometry_aimed` 仅在 `extract_eye` 已算好的 `sector_clearance` 上叠加 6 行 Boss 对齐规则，即可实现 **10/10 通关、5/10 无伤**，且决策 P95 仅 ~0.39 ms。基于 [`docs/arena-l2.jsonl`](arena-l2.jsonl) 的严格配对统计（`trained` vs `geometry_aimed`）：
+   - `clear`：`10/10 vs 10/10`（`p = 1.000`，**`INCONCLUSIVE`**）
+   - `hits`：`0.30 vs 0.60`（`Δ = -0.30`，逐局差 `[+1, -2, 0, -1, 0, 0, -1, 0, 0, 0]`，95% CI `[-0.80, +0.20]`，`p = 0.281`，**`INCONCLUSIVE`**）
+   - `no_hit`：`7/10 vs 5/10`（`Δ = +0.20`，95% CI `[-0.20, +0.60]`，`p = 0.372`，**`INCONCLUSIVE`**）
+   - `grazes`：`515.1 vs 392.2`（`Δ = +122.9`，95% CI `[+91.5, +153.2]`，`p = 0.001`，**`PROMOTED`**）
+   - `frames`：`5093.1 vs 5320.2`（`Δ = -227.1` 更快，95% CI `[-385.1, -76.7]`，`p = 0.003`，**`PROMOTED`**）
+
+   可见 `trained` 在擦弹与通关速度上显著优于 `geometry_aimed`，但在通关率、受击数与无伤率上差异均未达统计显著（`INCONCLUSIVE`）。这说明 `extract_eye` 手工几何安全通道已承担了相当一部分避弹能力；要严谨证明连接组拓扑本身的独立贡献，后续必须在**剥离 `sector_clearance` 通道或使用更难的留出关卡**上重训对照。
 3. **未覆盖范围**：上述耗时仅覆盖试炼场决策调用，未覆盖真实游戏视觉捕获与按键显示延迟；旧版 README 中的 TH06、零样本、无伤率与风格评分仍需原始日志支持。
 
 ## 脑图解释
@@ -79,7 +86,7 @@ PYTHONPATH=backend/src OPENBLAS_NUM_THREADS=1 python backend/benchmark.py \
 ## v2.0.1 纯视觉真机全 6 关实测记录（2026-12-13）
 
 - **测试对象**：100% 未修改官方原版 `Taisei Project v1.4.6`（`Easy · Bachelor's Degree · 博丽灵梦 ReimuA · 960×720 @ 60.00 fps`），全程仅通过 `mss` 屏幕像素采集 + `OptionalOnnxHazardDetector` + `PureVisionProPilot` + `ConnectomeBrainEngine(L2_slim2k_noMB)` + 真实 X11 键盘驱动（0 内存读取、0 进程注入、0 坐标桥）。
-- **复眼模型规格**：`plugins/models/flyking_danmaku_vision_v2.onnx`（`967.6 KB`，`245,828` 参数，`sha256: 80fc7e62044d5d24450ddbb4fd13eb5417d0c9dcf748c60fdc380e03007359c6`），于 9,200 帧零延迟（`--frameskip 0`）全 6 关含完整激光曲线标注数据训练 36 Epoch（`loss = 0.01793`）；留出验证集实测 **Bullet Precision = `0.929`、Recall = `0.991`、Player 中位误差 `3.43 px`（P90 `5.37 px`）**，推理耗时 **`1.18 ms`（NVIDIA L4 CUDA） / `6.36 ms`（纯 CPU）**。
+- **复眼模型规格**：`plugins/models/flyking_danmaku_vision_v2.onnx`（`967.6 KB`，`245,828` 参数，`sha256: 80fc7e62044d5d24450ddbb4fd13eb5417d0c9dcf748c60fdc380e03007359c6`），于 9,200 帧零延迟（`--frameskip 0`）全 6 关含完整激光曲线标注数据训练 36 Epoch（`loss = 0.01793`）；离线训练留出评估汇总报告 **Bullet Precision = `0.929`、Recall = `0.991`、Player 中位误差 `3.43 px`（P90 `5.37 px`）**（注：仓库未随包附带逐帧验证集原始 JSON），推理耗时 **`1.18 ms`（NVIDIA L4 CUDA） / `6.36 ms`（纯 CPU）**。
 - **核心算法升级**：
   - `desktop_vision.py`：`cv2.resize` 提速（`detect_full()` `17.92 ms → 5.35 ms`，支撑 `56–58 Hz` 真机闭环）、峰值上限 `max_k = 560`、O(1) 2D 积分图真实弹幕半径估算（`4.2–18.0 px`，精准覆盖 6 面巨型星轨大玉）。
   - `pure_vision_pilot.py`：Kalman 运动学自机跟踪 + 两段 22-tick 向量化钻缝护盾（追踪最近 `160` 发弹幕）+ 顶墙/底角防卡死保护 + `3.33s` 无敌防重叠决死雷冷却。
@@ -108,10 +115,12 @@ PYTHONPATH=backend/src OPENBLAS_NUM_THREADS=1 python backend/benchmark.py \
 | `L1_slim2k_mb` | 2,000N / 25,346E | **8 / 8 全通** | **0 伤** | 289 | **1.62 ms** |
 | `L0_tierA_full` | 6,497N / 305,852E | **8 / 8 全通** | **0 伤** | 357 | **7.14 ms** |
 
-### 2. `359 KB` 四通道纯视觉复眼 ONNX 模型（`plugins/models/flyking_danmaku_vision_v2.onnx`）
-- **结构**：`FlyCompoundEyeNet`（90,612 参数，单帧 `256×256 RGB -> 4×64×64` 敌弹激光 / 自机核心 / Boss 目标 / 道具四通道热力图）
-- **实测精度（真实 6 关留出集）**：自机核心中位定位误差 **`0.00 px`**，敌弹/激光召回率 **`99.1%`**（精确率 `84.9%`）
-- **实测推理速度**：
+### 2. 【历史 `v2.0` 记录，已由同路径 `v2.0.1` 替代】旧版 `359 KB` 四通道纯视觉复眼 ONNX 模型（原 `plugins/models/flyking_danmaku_vision_v2.onnx`）
+> **版本说明**：本小节记录的是历史 `v2.0` 初版模型（`359 KB` / `90,612` 参数，`4×64×64` 输出），**现已由上方 `v2.0.1` 激光增强版（`967.6 KB` / `245,828` 参数，`4×128×128` 输出，`sha256: 80fc7e62...`）在同路径 `plugins/models/flyking_danmaku_vision_v2.onnx` 原地替代**。
+
+- **历史 `v2.0` 结构**：`FlyCompoundEyeNet`（`90,612` 参数，单帧 `256×256 RGB -> 4×64×64` 敌弹激光 / 自机核心 / Boss 目标 / 道具四通道热力图）
+- **历史 `v2.0` 离线训练留出评估汇总**：自机核心中位定位误差 **`0.00 px`**，敌弹/激光召回率 **`99.1%`**（精确率 `84.9%`；无逐帧验证集 JSON 随仓库发布）
+- **历史 `v2.0` 实测推理速度**：
   - 本地轻薄小主机纯 CPU（无独显）：**`9.47 ms/帧`（`106 FPS`）**
   - 云端服务器 CPU：**`1.42 ms/帧`（`702 FPS`）**
   - NVIDIA L4 CUDA：**`0.74 ms/帧`（`1,355 FPS`）**
